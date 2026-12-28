@@ -26,52 +26,54 @@ interface HeroSectionProps {
   onSelectFeature: (sectionId: FeatureSectionId) => void;
 }
 
+const SCENARIO_BASE = (import.meta as ImportMeta & { env: { BASE_URL?: string } }).env.BASE_URL || '/';
+
 const SCENARIOS = [
   {
     title: '年会盛典',
-    image: '/scenarios/gala.jpg',
+    image: `${SCENARIO_BASE}scenarios/gala.jpg`,
     prompt:
       '600 人企业年度盛典，支持异地分会场线上联动，需保障 500+ 并发弹幕稳定、数字竞猜互动及全流程禁止重复中奖。',
   },
   {
     title: '部门团建',
-    image: '/scenarios/team.jpg',
+    image: `${SCENARIO_BASE}scenarios/team.jpg`,
     prompt:
       '35 人部门季度团建，注重高效破冰与轻快节奏，包含扫码签到、一轮数字竞猜及 6 份定制礼品抽取。',
   },
   {
     title: '商务峰会',
-    image: '/scenarios/summit.jpg',
+    image: `${SCENARIO_BASE}scenarios/summit.jpg`,
     prompt:
       '300 人行业峰会与主题论坛，需要嘉宾扫码签到入场、受控弹幕互动交流及 1 轮现场幸运抽奖。',
   },
   {
     title: '营销庆典',
-    image: '/scenarios/marketing.jpg',
+    image: `${SCENARIO_BASE}scenarios/marketing.jpg`,
     prompt:
       '200 位核心客户与合作伙伴品牌庆典晚宴，要求大屏视觉端庄正式、无第三方标识，包含多轮滚动抽奖及实物礼盒寄送核销。',
   },
   {
     title: '聚会小酌',
-    image: '/scenarios/drinks.jpg',
+    image: `${SCENARIO_BASE}scenarios/drinks.jpg`,
     prompt:
       '20 人朋友及小团队微醺小酌聚会，氛围轻松惬意，包含趣味数字竞猜、弹幕互动及 3 份惊喜小礼品抽取。',
   },
   {
     title: '新品发布',
-    image: '/scenarios/launch.jpg',
+    image: `${SCENARIO_BASE}scenarios/launch.jpg`,
     prompt:
       '250 人品牌新品发布会，追求科技仪式感大屏视觉，包含嘉宾扫码签到、实时弹幕互动与压轴体验官抽奖。',
   },
   {
     title: '婚礼晚宴',
-    image: '/scenarios/wedding.jpg',
+    image: `${SCENARIO_BASE}scenarios/wedding.jpg`,
     prompt:
       '180 位宾客浪漫婚礼晚宴，画面梦幻温馨，包含扫码祝福弹幕上墙、宾客数字竞猜及多轮喜礼抽奖。',
   },
   {
     title: '主题派对',
-    image: '/scenarios/party.jpg',
+    image: `${SCENARIO_BASE}scenarios/party.jpg`,
     prompt:
       '80 人司庆与社群主题派对，氛围热烈，包含开场弹幕暖场、限时红包雨及多轮幸运抽卡。',
   },

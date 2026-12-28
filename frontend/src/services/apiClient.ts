@@ -1,8 +1,10 @@
 import type { GeneratedEventPlan, StructuredAiInput } from '../data/aiPlanner';
 import type { ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
 
-type Env = { VITE_API_BASE_URL?: string };
-const root = (import.meta as ImportMeta & { env: Env }).env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? '';
+type Env = { VITE_API_BASE_URL?: string; BASE_URL?: string };
+const env = (import.meta as ImportMeta & { env: Env }).env;
+const appBase = (env.BASE_URL || '/').replace(/\/$/, '');
+const root = (env.VITE_API_BASE_URL?.replace(/\/$/, '')) ?? appBase;
 export const apiUrl = (path: string) => `${root}/api${path}`;
 export const projectPath = (id: string) => `/projects/${encodeURIComponent(id)}`;
 export const sourceId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');

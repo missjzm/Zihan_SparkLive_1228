@@ -67,7 +67,10 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
       typeof window !== 'undefined' && window.location.origin
         ? window.location.origin
         : 'http://127.0.0.1:5173';
-    return `${origin}/?join=${encodeURIComponent(project.id)}`;
+    const basePath =
+      (import.meta as ImportMeta & { env: { BASE_URL?: string } }).env.BASE_URL || '/';
+    const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
+    return `${origin}${normalizedBase}?join=${encodeURIComponent(project.id)}`;
   }, [project.id]);
 
   const qrMatrix = useMemo(() => buildQrMatrix(accessUrl), [accessUrl]);
