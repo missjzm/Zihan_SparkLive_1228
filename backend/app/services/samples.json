@@ -1,0 +1,3206 @@
+[
+  {
+    "id": "proj-sample-gala",
+    "title": "2027 年度星燃盛典",
+    "status": "live",
+    "tags": [
+      "年会",
+      "重点"
+    ],
+    "expectedHeadcount": 15,
+    "targetDurationMin": 90,
+    "venue": "中型多功能厅",
+    "projectNote": "热烈高燃基调 · 16:9 标准 LED 主屏",
+    "scaleLabel": "50 – 200 人 · 中型多功能厅",
+    "noRepeat": true,
+    "globalStyle": {
+      "themeId": "ember-gold",
+      "frameStyle": "classic-header",
+      "cardStyle": "glass",
+      "brandName": "星燃现场 SparkLive",
+      "showBrandLogo": true,
+      "headerSubtitle": "全场景实时互动 · 多屏联动呈现",
+      "glowIntensity": 65,
+      "danmakuMode": "bottom"
+    },
+    "screens": [
+      {
+        "id": "screen-main",
+        "name": "主屏（舞台中央）",
+        "role": "main",
+        "aspect": "16:9",
+        "description": "承接全部顺序活动，按节目单顺序逐步展示",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "bottom",
+          "showGrid": true,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 24,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 24,
+              "y": 4,
+              "w": 52,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 年度星燃盛典",
+              "subtext": "全场景实时互动 · 全局防重已启用",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-countdown",
+              "type": "countdown",
+              "label": "环节倒计时",
+              "x": 79,
+              "y": 4,
+              "w": 18,
+              "h": 11,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "03:00",
+              "subtext": "本轮倒计时",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 5,
+              "y": 20,
+              "w": 66,
+              "h": 60,
+              "zIndex": 2,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "核心互动主画布",
+              "subtext": "自动跟随当前顺序活动渲染",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 73,
+              "y": 20,
+              "w": 24,
+              "h": 40,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 73,
+              "y": 62,
+              "w": 24,
+              "h": 18,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码加入互动",
+              "subtext": "实时同步大屏",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 3,
+              "y": 84,
+              "w": 94,
+              "h": 12,
+              "zIndex": 6,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时弹幕轨道",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 18,
+              "y": 16,
+              "w": 64,
+              "h": 8,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-a",
+        "name": "副屏 A（左侧弹幕屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，承载弹幕互动与扫码指引",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "fullscreen",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 年度星燃盛典",
+              "subtext": "副屏 · 实时弹幕互动屏",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 83,
+              "w": 28,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-b",
+        "name": "副屏 B（右侧荣耀屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，实时公示各轮中奖荣耀榜",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "bottom",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 年度星燃盛典",
+              "subtext": "副屏 · 全程中奖荣耀公示",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 83,
+              "w": 92,
+              "h": 12,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 26,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      }
+    ],
+    "stages": [
+      {
+        "uid": "st-1798457903933-0-adiw",
+        "moduleId": "checkin-3d",
+        "name": "扫码签到与头像墙汇聚",
+        "play": "3D 签到",
+        "category": "签到暖场",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "入场伴手礼",
+        "quota": 10,
+        "durationMin": 15,
+        "remark": "开场环节，主屏展示 3D 头像汇聚墙",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457903933-1-3yv1",
+        "moduleId": "number-guess",
+        "name": "全员数字竞猜与热力揭晓",
+        "play": "数字竞猜",
+        "category": "核心抽奖",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "一等奖",
+        "quota": 5,
+        "durationMin": 10,
+        "remark": "目标值开奖前加密，封盘后揭晓热力图",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-2",
+              "quota": 3,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-2",
+              "name": "iPhone 17 Pro",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 3
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457903933-2-pdss",
+        "moduleId": "roll-lottery",
+        "name": "压轴幸运大奖抽取",
+        "play": "滚动抽奖",
+        "category": "核心抽奖",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "5 档奖项",
+        "quota": 21,
+        "durationMin": 10,
+        "remark": "压轴主力抽奖，支持 5 档贴图与暂停锁奖",
+        "enabled": true,
+        "customScreen": null,
+        "rollingConfig": {
+          "prizes": [
+            {
+              "id": "tier-1",
+              "levelName": "特等奖",
+              "prizeName": "MacBook Pro 16\"",
+              "winnerCount": 1,
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F59E0B%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "enabled": true
+            },
+            {
+              "id": "tier-2",
+              "levelName": "一等奖",
+              "prizeName": "iPhone 17 Pro",
+              "winnerCount": 2,
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "enabled": true
+            },
+            {
+              "id": "tier-3",
+              "levelName": "二等奖",
+              "prizeName": "Apple Watch Ultra",
+              "winnerCount": 3,
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "enabled": true
+            },
+            {
+              "id": "tier-4",
+              "levelName": "三等奖",
+              "prizeName": "AirPods Pro 3",
+              "winnerCount": 5,
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "enabled": true
+            },
+            {
+              "id": "tier-5",
+              "levelName": "幸运奖",
+              "prizeName": "星燃年度定制礼盒",
+              "winnerCount": 10,
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230D9488%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2334D399%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%81%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3E%E5%AE%9A%E5%88%B6%E7%A4%BC%E7%9B%92%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "enabled": true
+            }
+          ],
+          "enableQrScan": true,
+          "enableCustomForm": true,
+          "formTitle": "扫码填写信息参与现场抽奖",
+          "formFields": [
+            {
+              "key": "name",
+              "label": "姓名",
+              "placeholder": "请输入真实姓名",
+              "enabled": true,
+              "required": true,
+              "showOnScreen": true
+            },
+            {
+              "key": "department",
+              "label": "部门",
+              "placeholder": "例如：研发中心",
+              "enabled": true,
+              "required": true,
+              "showOnScreen": true
+            },
+            {
+              "key": "empNo",
+              "label": "编号",
+              "placeholder": "例如：XR-0108",
+              "enabled": true,
+              "required": false,
+              "showOnScreen": true
+            },
+            {
+              "key": "phone",
+              "label": "手机号",
+              "placeholder": "用于中奖通知核销",
+              "enabled": true,
+              "required": false,
+              "showOnScreen": false,
+              "masked": true
+            },
+            {
+              "key": "seat",
+              "label": "桌号 / 座位",
+              "placeholder": "例如：A08 桌",
+              "enabled": false,
+              "required": false,
+              "showOnScreen": false
+            },
+            {
+              "key": "wish",
+              "label": "新年祝福",
+              "placeholder": "写一句现场祝福语",
+              "enabled": false,
+              "required": false,
+              "showOnScreen": false
+            }
+          ],
+          "showAvatarOnScreen": true,
+          "displayLayout": "grid",
+          "participants": []
+        },
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 20
+            },
+            {
+              "prizeId": "gp-2",
+              "quota": 3,
+              "weight": 20
+            },
+            {
+              "prizeId": "gp-3",
+              "quota": 6,
+              "weight": 20
+            },
+            {
+              "prizeId": "gp-4",
+              "quota": 10,
+              "weight": 20
+            },
+            {
+              "prizeId": "gp-5",
+              "quota": 20,
+              "weight": 20
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            },
+            {
+              "id": "sp-gp-2",
+              "name": "iPhone 17 Pro",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 3
+            },
+            {
+              "id": "sp-gp-3",
+              "name": "Apple Watch Ultra",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 6
+            },
+            {
+              "id": "sp-gp-4",
+              "name": "AirPods Pro 3",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 10
+            },
+            {
+              "id": "sp-gp-5",
+              "name": "星燃年度定制礼盒",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230D9488%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2334D399%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%81%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3E%E5%AE%9A%E5%88%B6%E7%A4%BC%E7%9B%92%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 20
+            }
+          ],
+          "rollRounds": [
+            {
+              "id": "round-1",
+              "label": "第 1 轮",
+              "winnerCount": 3,
+              "prizeName": "Apple Watch Ultra",
+              "prizeImageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E"
+            },
+            {
+              "id": "round-2",
+              "label": "第 2 轮",
+              "winnerCount": 2,
+              "prizeName": "iPhone 17 Pro",
+              "prizeImageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E"
+            },
+            {
+              "id": "round-3",
+              "label": "第 3 轮",
+              "winnerCount": 1,
+              "prizeName": "MacBook Pro 16\" M4",
+              "prizeImageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E"
+            }
+          ],
+          "rounds": 3,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457903933-ajyoo",
+        "moduleId": "danmaku-warm",
+        "name": "全屏实时弹幕",
+        "play": "实时弹幕",
+        "category": "签到暖场",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-a",
+          "screen-sub-b"
+        ],
+        "prizeLevel": "全程互动",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "副屏全程开放，自动开启敏感词拦截",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 40,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457903933-6otld",
+        "moduleId": "honor-board",
+        "name": "实时荣耀中奖榜",
+        "play": "荣耀榜单",
+        "category": "核心抽奖",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-b",
+          "screen-main"
+        ],
+        "prizeLevel": "实时公示",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "多屏实时同步最新中奖者与奖品等级",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      }
+    ],
+    "roster": {
+      "fields": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "isBuiltIn": true,
+          "showInActivity": true,
+          "showOnWin": true
+        },
+        {
+          "key": "department",
+          "label": "部门",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "empNo",
+          "label": "编号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "phone",
+          "label": "手机号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false,
+          "masked": true
+        }
+      ],
+      "members": [
+        {
+          "id": "p-1",
+          "avatarText": "林",
+          "values": {
+            "name": "林知夏",
+            "department": "产品设计部",
+            "empNo": "XR-0102",
+            "phone": "138****8421"
+          }
+        },
+        {
+          "id": "p-2",
+          "avatarText": "陈",
+          "values": {
+            "name": "陈思远",
+            "department": "研发中心",
+            "empNo": "XR-0118",
+            "phone": "139****3190"
+          }
+        },
+        {
+          "id": "p-3",
+          "avatarText": "周",
+          "values": {
+            "name": "周婉清",
+            "department": "品牌市场部",
+            "empNo": "XR-0135",
+            "phone": "136****9054"
+          }
+        },
+        {
+          "id": "p-4",
+          "avatarText": "陆",
+          "values": {
+            "name": "陆明哲",
+            "department": "研发中心",
+            "empNo": "XR-0149",
+            "phone": "137****6728"
+          }
+        },
+        {
+          "id": "p-5",
+          "avatarText": "沈",
+          "values": {
+            "name": "沈佳宁",
+            "department": "客户成功部",
+            "empNo": "XR-0162",
+            "phone": "135****4419"
+          }
+        },
+        {
+          "id": "p-6",
+          "avatarText": "顾",
+          "values": {
+            "name": "顾承宇",
+            "department": "研发中心",
+            "empNo": "XR-0174",
+            "phone": "138****2276"
+          }
+        },
+        {
+          "id": "p-7",
+          "avatarText": "许",
+          "values": {
+            "name": "许诺言",
+            "department": "战略运营部",
+            "empNo": "XR-0188",
+            "phone": "139****5503"
+          }
+        },
+        {
+          "id": "p-8",
+          "avatarText": "唐",
+          "values": {
+            "name": "唐景行",
+            "department": "解决方案部",
+            "empNo": "XR-0205",
+            "phone": "137****1184"
+          }
+        },
+        {
+          "id": "p-9",
+          "avatarText": "苏",
+          "values": {
+            "name": "苏清欢",
+            "department": "人力资源部",
+            "empNo": "XR-0216",
+            "phone": "136****7732"
+          }
+        },
+        {
+          "id": "p-10",
+          "avatarText": "赵",
+          "values": {
+            "name": "赵子墨",
+            "department": "研发中心",
+            "empNo": "XR-0229",
+            "phone": "138****6610"
+          }
+        },
+        {
+          "id": "p-11",
+          "avatarText": "吴",
+          "values": {
+            "name": "吴雨桐",
+            "department": "财务法务部",
+            "empNo": "XR-0241",
+            "phone": "139****8842"
+          }
+        },
+        {
+          "id": "p-12",
+          "avatarText": "郑",
+          "values": {
+            "name": "郑明轩",
+            "department": "解决方案部",
+            "empNo": "XR-0255",
+            "phone": "135****9917"
+          }
+        }
+      ],
+      "scanJoinConfig": {
+        "enabled": true,
+        "requireQuestions": false,
+        "questions": [
+          {
+            "id": "q-dept",
+            "label": "所属部门或公司",
+            "placeholder": "请输入所属部门",
+            "required": true
+          },
+          {
+            "id": "q-wish",
+            "label": "活动寄语",
+            "placeholder": "送出一句祝福语",
+            "required": false
+          }
+        ]
+      },
+      "wechatMembers": [
+        {
+          "id": "wx-1",
+          "nickname": "星光漫游者",
+          "avatarText": "星",
+          "avatarColor": "bg-emerald-500",
+          "openId": "oX8k****9a2F",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "华东大区",
+            "q-wish": "祝活动圆满成功！"
+          }
+        },
+        {
+          "id": "wx-2",
+          "nickname": "清风徐来",
+          "avatarText": "清",
+          "avatarColor": "bg-sky-500",
+          "openId": "oM4p****3c7L",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "市场品牌部",
+            "q-wish": "期待大奖花落谁家"
+          }
+        },
+        {
+          "id": "wx-3",
+          "nickname": "Summer_Lin",
+          "avatarText": "S",
+          "avatarColor": "bg-violet-500",
+          "openId": "oQ2z****6d9K",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "产品研发部",
+            "q-wish": "新年快乐！"
+          }
+        }
+      ],
+      "joinMode": "both"
+    },
+    "prizePool": [
+      {
+        "id": "gp-1",
+        "levelName": "特等奖",
+        "prizeName": "MacBook Pro 16\" M4",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 1,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-2",
+        "levelName": "一等奖",
+        "prizeName": "iPhone 17 Pro",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 3,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-3",
+        "levelName": "二等奖",
+        "prizeName": "Apple Watch Ultra",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 6,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-4",
+        "levelName": "三等奖",
+        "prizeName": "AirPods Pro 3",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 10,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-5",
+        "levelName": "幸运阳光奖",
+        "prizeName": "星燃年度定制礼盒",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230D9488%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2334D399%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%81%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3E%E5%AE%9A%E5%88%B6%E7%A4%BC%E7%9B%92%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 20,
+        "consumedStock": 0,
+        "enabled": true
+      }
+    ],
+    "liveState": {
+      "activeSeqIdx": 0,
+      "completedUids": [],
+      "selectedRoundByStage": {},
+      "rollingWinnersByStage": {},
+      "guessStateByStage": {},
+      "broadcastHistory": [
+        "欢迎莅临本次盛典，请微信扫码完成入场签到。"
+      ]
+    }
+  },
+  {
+    "id": "proj-sample-summit",
+    "title": "2027 客户答谢晚宴专场",
+    "status": "preparing",
+    "tags": [
+      "客户答谢",
+      "晚宴"
+    ],
+    "expectedHeadcount": 15,
+    "targetDurationMin": 90,
+    "venue": "大型宴会厅",
+    "projectNote": "贵宾签到 + 滚动大奖 + 荣耀榜副屏同步",
+    "scaleLabel": "12 人 · 大型宴会厅",
+    "noRepeat": true,
+    "globalStyle": {
+      "themeId": "ember-gold",
+      "frameStyle": "classic-header",
+      "cardStyle": "glass",
+      "brandName": "星燃现场 SparkLive",
+      "showBrandLogo": true,
+      "headerSubtitle": "全场景实时互动 · 多屏联动呈现",
+      "glowIntensity": 65,
+      "danmakuMode": "bottom"
+    },
+    "screens": [
+      {
+        "id": "screen-main",
+        "name": "主屏（舞台中央）",
+        "role": "main",
+        "aspect": "32:9",
+        "description": "承接全部顺序活动，按节目单顺序逐步展示",
+        "config": {
+          "aspect": "32:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "bottom",
+          "showGrid": true,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 16,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 24,
+              "y": 4,
+              "w": 52,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 客户答谢晚宴专场",
+              "subtext": "全场景实时互动 · 全局防重已启用",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-countdown",
+              "type": "countdown",
+              "label": "环节倒计时",
+              "x": 84,
+              "y": 4,
+              "w": 13,
+              "h": 11,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "03:00",
+              "subtext": "本轮倒计时",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 22,
+              "y": 20,
+              "w": 56,
+              "h": 60,
+              "zIndex": 2,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "核心互动主画布",
+              "subtext": "自动跟随当前顺序活动渲染",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 80,
+              "y": 20,
+              "w": 17,
+              "h": 40,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 3,
+              "y": 20,
+              "w": 17,
+              "h": 36,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码加入互动",
+              "subtext": "实时同步大屏",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 3,
+              "y": 84,
+              "w": 94,
+              "h": 12,
+              "zIndex": 6,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时弹幕轨道",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 18,
+              "y": 16,
+              "w": 64,
+              "h": 8,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-a",
+        "name": "副屏 A（左侧弹幕屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，承载弹幕互动与扫码指引",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "fullscreen",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 客户答谢晚宴专场",
+              "subtext": "副屏 · 实时弹幕互动屏",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 83,
+              "w": 28,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-b",
+        "name": "副屏 B（右侧荣耀屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，实时公示各轮中奖荣耀榜",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "ember-gold",
+          "danmakuMode": "bottom",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "2027 客户答谢晚宴专场",
+              "subtext": "副屏 · 全程中奖荣耀公示",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 83,
+              "w": 92,
+              "h": 12,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 26,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      }
+    ],
+    "stages": [
+      {
+        "uid": "st-1798457904035-qtv60",
+        "moduleId": "checkin-3d",
+        "name": "3D 扫码签到墙",
+        "play": "3D 签到",
+        "category": "签到暖场",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "入场伴手礼",
+        "quota": 10,
+        "durationMin": 15,
+        "remark": "开场环节，主屏展示 3D 头像汇聚墙",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904035-zo8iw",
+        "moduleId": "quiz-rush",
+        "name": "企业知识抢答赛",
+        "play": "知识抢答",
+        "category": "互动答题",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "二等奖",
+        "quota": 5,
+        "durationMin": 12,
+        "remark": "提前上传企业年度里程碑题库",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-3",
+              "quota": 5,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-3",
+              "name": "Apple Watch Ultra",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 5
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904035-vigq7",
+        "moduleId": "program-vote",
+        "name": "节目投票评比",
+        "play": "实时投票",
+        "category": "互动答题",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "最佳节目奖",
+        "quota": 3,
+        "durationMin": 10,
+        "remark": "每人限投 2 票，大屏柱状图实时刷新",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904035-w4pjz",
+        "moduleId": "nebula-3d",
+        "name": "3D 巨幕星云抽奖",
+        "play": "3D 巨幕抽奖",
+        "category": "核心抽奖",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "特等奖",
+        "quota": 2,
+        "durationMin": 10,
+        "remark": "适合大屏压轴大奖，仪式感强",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 1,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "spotlight",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904035-t5b7y",
+        "moduleId": "honor-board",
+        "name": "实时荣耀中奖榜",
+        "play": "荣耀榜单",
+        "category": "核心抽奖",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-b",
+          "screen-main"
+        ],
+        "prizeLevel": "实时公示",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "多屏实时同步最新中奖者与奖品等级",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904035-kw9fj",
+        "moduleId": "notice-ticker",
+        "name": "系统公告播报栏",
+        "play": "公告播报",
+        "category": "互动答题",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-a",
+          "screen-sub-b"
+        ],
+        "prizeLevel": "议程播报",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "可随时在多屏推送紧急现场通知",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [
+            "欢迎莅临活动现场，扫码即可参与互动抽奖",
+            "请保持现场秩序，中奖嘉宾凭工牌或手机号核销"
+          ],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      }
+    ],
+    "roster": {
+      "fields": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "isBuiltIn": true,
+          "showInActivity": true,
+          "showOnWin": true
+        },
+        {
+          "key": "department",
+          "label": "部门",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "empNo",
+          "label": "编号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "phone",
+          "label": "手机号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false,
+          "masked": true
+        }
+      ],
+      "members": [
+        {
+          "id": "p-1",
+          "avatarText": "林",
+          "values": {
+            "name": "林知夏",
+            "department": "产品设计部",
+            "empNo": "XR-0102",
+            "phone": "138****8421"
+          }
+        },
+        {
+          "id": "p-2",
+          "avatarText": "陈",
+          "values": {
+            "name": "陈思远",
+            "department": "研发中心",
+            "empNo": "XR-0118",
+            "phone": "139****3190"
+          }
+        },
+        {
+          "id": "p-3",
+          "avatarText": "周",
+          "values": {
+            "name": "周婉清",
+            "department": "品牌市场部",
+            "empNo": "XR-0135",
+            "phone": "136****9054"
+          }
+        },
+        {
+          "id": "p-4",
+          "avatarText": "陆",
+          "values": {
+            "name": "陆明哲",
+            "department": "研发中心",
+            "empNo": "XR-0149",
+            "phone": "137****6728"
+          }
+        },
+        {
+          "id": "p-5",
+          "avatarText": "沈",
+          "values": {
+            "name": "沈佳宁",
+            "department": "客户成功部",
+            "empNo": "XR-0162",
+            "phone": "135****4419"
+          }
+        },
+        {
+          "id": "p-6",
+          "avatarText": "顾",
+          "values": {
+            "name": "顾承宇",
+            "department": "研发中心",
+            "empNo": "XR-0174",
+            "phone": "138****2276"
+          }
+        },
+        {
+          "id": "p-7",
+          "avatarText": "许",
+          "values": {
+            "name": "许诺言",
+            "department": "战略运营部",
+            "empNo": "XR-0188",
+            "phone": "139****5503"
+          }
+        },
+        {
+          "id": "p-8",
+          "avatarText": "唐",
+          "values": {
+            "name": "唐景行",
+            "department": "解决方案部",
+            "empNo": "XR-0205",
+            "phone": "137****1184"
+          }
+        },
+        {
+          "id": "p-9",
+          "avatarText": "苏",
+          "values": {
+            "name": "苏清欢",
+            "department": "人力资源部",
+            "empNo": "XR-0216",
+            "phone": "136****7732"
+          }
+        },
+        {
+          "id": "p-10",
+          "avatarText": "赵",
+          "values": {
+            "name": "赵子墨",
+            "department": "研发中心",
+            "empNo": "XR-0229",
+            "phone": "138****6610"
+          }
+        },
+        {
+          "id": "p-11",
+          "avatarText": "吴",
+          "values": {
+            "name": "吴雨桐",
+            "department": "财务法务部",
+            "empNo": "XR-0241",
+            "phone": "139****8842"
+          }
+        },
+        {
+          "id": "p-12",
+          "avatarText": "郑",
+          "values": {
+            "name": "郑明轩",
+            "department": "解决方案部",
+            "empNo": "XR-0255",
+            "phone": "135****9917"
+          }
+        }
+      ],
+      "scanJoinConfig": {
+        "enabled": true,
+        "requireQuestions": false,
+        "questions": [
+          {
+            "id": "q-dept",
+            "label": "所属部门或公司",
+            "placeholder": "请输入所属部门",
+            "required": true
+          },
+          {
+            "id": "q-wish",
+            "label": "活动寄语",
+            "placeholder": "送出一句祝福语",
+            "required": false
+          }
+        ]
+      },
+      "wechatMembers": [
+        {
+          "id": "wx-1",
+          "nickname": "星光漫游者",
+          "avatarText": "星",
+          "avatarColor": "bg-emerald-500",
+          "openId": "oX8k****9a2F",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "华东大区",
+            "q-wish": "祝活动圆满成功！"
+          }
+        },
+        {
+          "id": "wx-2",
+          "nickname": "清风徐来",
+          "avatarText": "清",
+          "avatarColor": "bg-sky-500",
+          "openId": "oM4p****3c7L",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "市场品牌部",
+            "q-wish": "期待大奖花落谁家"
+          }
+        },
+        {
+          "id": "wx-3",
+          "nickname": "Summer_Lin",
+          "avatarText": "S",
+          "avatarColor": "bg-violet-500",
+          "openId": "oQ2z****6d9K",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "产品研发部",
+            "q-wish": "新年快乐！"
+          }
+        }
+      ],
+      "joinMode": "both"
+    },
+    "prizePool": [
+      {
+        "id": "gp-1",
+        "levelName": "特等奖",
+        "prizeName": "MacBook Pro 16\" M4",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 1,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-2",
+        "levelName": "一等奖",
+        "prizeName": "iPhone 17 Pro",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 3,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-3",
+        "levelName": "二等奖",
+        "prizeName": "Apple Watch Ultra",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 6,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-4",
+        "levelName": "三等奖",
+        "prizeName": "AirPods Pro 3",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 10,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-5",
+        "levelName": "幸运阳光奖",
+        "prizeName": "星燃年度定制礼盒",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230D9488%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2334D399%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%81%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3E%E5%AE%9A%E5%88%B6%E7%A4%BC%E7%9B%92%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 20,
+        "consumedStock": 0,
+        "enabled": true
+      }
+    ],
+    "liveState": {
+      "activeSeqIdx": 0,
+      "completedUids": [],
+      "selectedRoundByStage": {},
+      "rollingWinnersByStage": {},
+      "guessStateByStage": {},
+      "broadcastHistory": [
+        "欢迎莅临本次盛典，请微信扫码完成入场签到。"
+      ]
+    }
+  },
+  {
+    "id": "proj-sample-team",
+    "title": "研发中心春季团建专场",
+    "status": "ended",
+    "tags": [
+      "团建",
+      "研发部"
+    ],
+    "expectedHeadcount": 9,
+    "targetDurationMin": 90,
+    "venue": "小型包间 / 会议室",
+    "projectNote": "轻松破冰、全员互动（已完成归档）",
+    "scaleLabel": "6 人 · 小型包间 / 会议室",
+    "noRepeat": true,
+    "globalStyle": {
+      "themeId": "midnight-royal",
+      "frameStyle": "classic-header",
+      "cardStyle": "glass",
+      "brandName": "星燃现场 SparkLive",
+      "showBrandLogo": true,
+      "headerSubtitle": "全场景实时互动 · 多屏联动呈现",
+      "glowIntensity": 65,
+      "danmakuMode": "off"
+    },
+    "screens": [
+      {
+        "id": "screen-main",
+        "name": "主屏（舞台中央）",
+        "role": "main",
+        "aspect": "16:9",
+        "description": "承接全部顺序活动，按节目单顺序逐步展示",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "midnight-royal",
+          "danmakuMode": "bottom",
+          "showGrid": true,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 24,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 24,
+              "y": 4,
+              "w": 52,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "研发中心春季团建专场",
+              "subtext": "全场景实时互动 · 全局防重已启用",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-countdown",
+              "type": "countdown",
+              "label": "环节倒计时",
+              "x": 79,
+              "y": 4,
+              "w": 18,
+              "h": 11,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "03:00",
+              "subtext": "本轮倒计时",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 5,
+              "y": 20,
+              "w": 66,
+              "h": 60,
+              "zIndex": 2,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "核心互动主画布",
+              "subtext": "自动跟随当前顺序活动渲染",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 73,
+              "y": 20,
+              "w": 24,
+              "h": 40,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 73,
+              "y": 62,
+              "w": 24,
+              "h": 18,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码加入互动",
+              "subtext": "实时同步大屏",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 3,
+              "y": 84,
+              "w": 94,
+              "h": 12,
+              "zIndex": 6,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "实时弹幕轨道",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 18,
+              "y": 16,
+              "w": 64,
+              "h": 8,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-a",
+        "name": "副屏 A（左侧弹幕屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，承载弹幕互动与扫码指引",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "midnight-royal",
+          "danmakuMode": "fullscreen",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "研发中心春季团建专场",
+              "subtext": "副屏 · 实时弹幕互动屏",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 83,
+              "w": 28,
+              "h": 13,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": false,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      },
+      {
+        "id": "screen-sub-b",
+        "name": "副屏 B（右侧荣耀屏）",
+        "role": "sub",
+        "aspect": "16:9",
+        "description": "全程保持开放，实时公示各轮中奖荣耀榜",
+        "config": {
+          "aspect": "16:9",
+          "themeId": "midnight-royal",
+          "danmakuMode": "bottom",
+          "showGrid": false,
+          "glowIntensity": 65,
+          "widgets": [
+            {
+              "id": "w-logo",
+              "type": "logo",
+              "label": "企业品牌 Logo",
+              "x": 3,
+              "y": 4,
+              "w": 26,
+              "h": 10,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "星燃现场 SparkLive",
+              "showGlassBg": false,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-title",
+              "type": "title",
+              "label": "活动主标题",
+              "x": 30,
+              "y": 4,
+              "w": 46,
+              "h": 12,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 100,
+              "text": "研发中心春季团建专场",
+              "subtext": "副屏 · 全程中奖荣耀公示",
+              "showGlassBg": false,
+              "fontSize": "lg"
+            },
+            {
+              "id": "w-stage",
+              "type": "stage",
+              "label": "玩法主舞台",
+              "x": 4,
+              "y": 20,
+              "w": 60,
+              "h": 60,
+              "zIndex": 2,
+              "visible": false,
+              "locked": false,
+              "opacity": 100,
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-winners",
+              "type": "winners",
+              "label": "实时荣耀榜",
+              "x": 4,
+              "y": 20,
+              "w": 62,
+              "h": 60,
+              "zIndex": 3,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全场中奖荣耀榜",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-danmaku",
+              "type": "danmaku",
+              "label": "实时弹幕",
+              "x": 4,
+              "y": 83,
+              "w": 92,
+              "h": 12,
+              "zIndex": 4,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "全屏持续弹幕互动区",
+              "showGlassBg": true,
+              "fontSize": "md"
+            },
+            {
+              "id": "w-qrcode",
+              "type": "qrcode",
+              "label": "扫码参与码",
+              "x": 68,
+              "y": 20,
+              "w": 28,
+              "h": 26,
+              "zIndex": 5,
+              "visible": true,
+              "locked": false,
+              "opacity": 98,
+              "text": "微信扫码发弹幕 / 抽奖",
+              "subtext": "全程开放加入",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            },
+            {
+              "id": "w-notice",
+              "type": "notice",
+              "label": "系统公告条",
+              "x": 68,
+              "y": 50,
+              "w": 28,
+              "h": 30,
+              "zIndex": 7,
+              "visible": true,
+              "locked": false,
+              "opacity": 95,
+              "text": "系统公告：压轴大奖即将开启，请全员保持小程序在线",
+              "showGlassBg": true,
+              "fontSize": "sm"
+            }
+          ]
+        }
+      }
+    ],
+    "stages": [
+      {
+        "uid": "st-1798457904039-ng3bm",
+        "moduleId": "tug-of-war",
+        "name": "红蓝阵营拔河",
+        "play": "分组对抗",
+        "category": "竞技游戏",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "竞速优胜奖",
+        "quota": 10,
+        "durationMin": 8,
+        "remark": "按部门或扫码自动分红蓝两队对抗",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904039-zcpsx",
+        "moduleId": "blind-box",
+        "name": "惊喜开盲盒",
+        "play": "盲盒抽奖",
+        "category": "核心抽奖",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "三等奖",
+        "quota": 12,
+        "durationMin": 8,
+        "remark": "适合年轻团队，可设置隐藏款大奖",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-4",
+              "quota": 10,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-4",
+              "name": "AirPods Pro 3",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 10
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904039-n29t8",
+        "moduleId": "red-packet-rain",
+        "name": "全屏红包雨",
+        "play": "红包雨",
+        "category": "竞技游戏",
+        "runMode": "sequential",
+        "assignedScreenIds": [
+          "screen-main"
+        ],
+        "prizeLevel": "现金红包池",
+        "quota": 30,
+        "durationMin": 5,
+        "remark": "中场提神高潮，红包实时直发微信",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [
+            {
+              "prizeId": "gp-1",
+              "quota": 1,
+              "weight": 100
+            }
+          ],
+          "stagePrizes": [
+            {
+              "id": "sp-gp-1",
+              "name": "MacBook Pro 16\" M4",
+              "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+              "winnerCount": 1
+            }
+          ],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904039-bc4vs",
+        "moduleId": "danmaku-warm",
+        "name": "全屏实时弹幕",
+        "play": "实时弹幕",
+        "category": "签到暖场",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-a",
+          "screen-sub-b"
+        ],
+        "prizeLevel": "全程互动",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "副屏全程开放，自动开启敏感词拦截",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 40,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      },
+      {
+        "uid": "st-1798457904039-j65vx",
+        "moduleId": "qr-guide",
+        "name": "全程扫码参与墙",
+        "play": "扫码指引",
+        "category": "签到暖场",
+        "runMode": "continuous",
+        "assignedScreenIds": [
+          "screen-sub-a",
+          "screen-sub-b"
+        ],
+        "prizeLevel": "入场指引",
+        "quota": 0,
+        "durationMin": 0,
+        "remark": "副屏常驻，便于来宾随时扫码入池",
+        "enabled": true,
+        "customScreen": null,
+        "settings": {
+          "eligibilityMode": "all",
+          "selectedGroups": [],
+          "excludeBlacklist": true,
+          "allowQrBackfill": true,
+          "repeatWinPolicy": "inherit",
+          "prizeBindings": [],
+          "stagePrizes": [],
+          "rounds": 1,
+          "drawBatchSize": 3,
+          "scrollSpeed": "medium",
+          "countdownSec": 30,
+          "displayLayout": "grid",
+          "refreshSpeed": "medium",
+          "maxDisplayItems": 12,
+          "danmakuAuditMode": "autoFilter",
+          "announcements": [],
+          "overrideDisplayFields": false,
+          "showAvatar": true,
+          "displayFieldKeys": [
+            "name"
+          ],
+          "winDisplayFieldKeys": [
+            "name"
+          ],
+          "maskSensitiveFields": true,
+          "guessTargetNumber": "618",
+          "guessAllowDecimal": false,
+          "guessMaxDigitsPerPlayer": 1,
+          "guessWinnerCount": 3,
+          "danmakuMode": "inherit",
+          "enableSound": true,
+          "allowVoidRedraw": true,
+          "autoArchive": true
+        }
+      }
+    ],
+    "roster": {
+      "fields": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "isBuiltIn": true,
+          "showInActivity": true,
+          "showOnWin": true
+        },
+        {
+          "key": "department",
+          "label": "部门",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "empNo",
+          "label": "编号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false
+        },
+        {
+          "key": "phone",
+          "label": "手机号",
+          "isBuiltIn": true,
+          "showInActivity": false,
+          "showOnWin": false,
+          "masked": true
+        },
+        {
+          "key": "custom_小组",
+          "label": "分组",
+          "isBuiltIn": false,
+          "showInActivity": false,
+          "showOnWin": false
+        }
+      ],
+      "members": [
+        {
+          "id": "tm-1",
+          "avatarText": "张",
+          "values": {
+            "name": "张若辰",
+            "department": "前端架构组",
+            "empNo": "RD-201",
+            "phone": "138****1021",
+            "custom_小组": "红队"
+          }
+        },
+        {
+          "id": "tm-2",
+          "avatarText": "李",
+          "values": {
+            "name": "李沐言",
+            "department": "后端服务组",
+            "empNo": "RD-205",
+            "phone": "139****4432",
+            "custom_小组": "蓝队"
+          }
+        },
+        {
+          "id": "tm-3",
+          "avatarText": "王",
+          "values": {
+            "name": "王艺璇",
+            "department": "交互设计组",
+            "empNo": "RD-209",
+            "phone": "136****7721",
+            "custom_小组": "红队"
+          }
+        },
+        {
+          "id": "tm-4",
+          "avatarText": "刘",
+          "values": {
+            "name": "刘梓航",
+            "department": "测试效能组",
+            "empNo": "RD-214",
+            "phone": "137****5510",
+            "custom_小组": "蓝队"
+          }
+        },
+        {
+          "id": "tm-5",
+          "avatarText": "杨",
+          "values": {
+            "name": "杨思琪",
+            "department": "前端架构组",
+            "empNo": "RD-218",
+            "phone": "135****8823",
+            "custom_小组": "红队"
+          }
+        },
+        {
+          "id": "tm-6",
+          "avatarText": "黄",
+          "values": {
+            "name": "黄俊杰",
+            "department": "后端服务组",
+            "empNo": "RD-222",
+            "phone": "138****3398",
+            "custom_小组": "蓝队"
+          }
+        }
+      ],
+      "scanJoinConfig": {
+        "enabled": true,
+        "requireQuestions": false,
+        "questions": [
+          {
+            "id": "q-dept",
+            "label": "所属部门或公司",
+            "placeholder": "请输入所属部门",
+            "required": true
+          },
+          {
+            "id": "q-wish",
+            "label": "活动寄语",
+            "placeholder": "送出一句祝福语",
+            "required": false
+          }
+        ]
+      },
+      "wechatMembers": [
+        {
+          "id": "wx-1",
+          "nickname": "星光漫游者",
+          "avatarText": "星",
+          "avatarColor": "bg-emerald-500",
+          "openId": "oX8k****9a2F",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "华东大区",
+            "q-wish": "祝活动圆满成功！"
+          }
+        },
+        {
+          "id": "wx-2",
+          "nickname": "清风徐来",
+          "avatarText": "清",
+          "avatarColor": "bg-sky-500",
+          "openId": "oM4p****3c7L",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "市场品牌部",
+            "q-wish": "期待大奖花落谁家"
+          }
+        },
+        {
+          "id": "wx-3",
+          "nickname": "Summer_Lin",
+          "avatarText": "S",
+          "avatarColor": "bg-violet-500",
+          "openId": "oQ2z****6d9K",
+          "joinedDate": "2026-12-28",
+          "answers": {
+            "q-dept": "产品研发部",
+            "q-wish": "新年快乐！"
+          }
+        }
+      ],
+      "joinMode": "both"
+    },
+    "prizePool": [
+      {
+        "id": "gp-1",
+        "levelName": "特等奖",
+        "prizeName": "MacBook Pro 16\" M4",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23DC2626%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%92%BB%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EMacBook%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 1,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-2",
+        "levelName": "一等奖",
+        "prizeName": "iPhone 17 Pro",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EA580C%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FB7185%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%93%B1%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EiPhone%2017%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 3,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-3",
+        "levelName": "二等奖",
+        "prizeName": "Apple Watch Ultra",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%237C3AED%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23EC4899%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%E2%8C%9A%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EWatch%20Ultra%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 6,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-4",
+        "levelName": "三等奖",
+        "prizeName": "AirPods Pro 3",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232563EB%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%A7%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3EAirPods%20Pro%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 10,
+        "consumedStock": 0,
+        "enabled": true
+      },
+      {
+        "id": "gp-5",
+        "levelName": "幸运阳光奖",
+        "prizeName": "星燃年度定制礼盒",
+        "imageUrl": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22180%22%20viewBox%3D%220%200%20240%20180%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230D9488%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2334D399%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22240%22%20height%3D%22180%22%20rx%3D%2220%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%22196%22%20cy%3D%2234%22%20r%3D%2246%22%20fill%3D%22white%22%20fill-opacity%3D%220.12%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%22152%22%20r%3D%2236%22%20fill%3D%22white%22%20fill-opacity%3D%220.1%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%2288%22%20font-size%3D%2248%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3E%F0%9F%8E%81%3C%2Ftext%3E%3Ctext%20x%3D%22120%22%20y%3D%22142%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22600%22%20fill%3D%22white%22%20fill-opacity%3D%220.92%22%20text-anchor%3D%22middle%22%3E%E5%AE%9A%E5%88%B6%E7%A4%BC%E7%9B%92%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "totalStock": 20,
+        "consumedStock": 0,
+        "enabled": true
+      }
+    ],
+    "liveState": {
+      "activeSeqIdx": 0,
+      "completedUids": [],
+      "selectedRoundByStage": {},
+      "rollingWinnersByStage": {},
+      "guessStateByStage": {},
+      "broadcastHistory": [
+        "欢迎莅临本次盛典，请微信扫码完成入场签到。"
+      ]
+    }
+  }
+]
