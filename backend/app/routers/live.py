@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from typing import Optional
+
+from fastapi import APIRouter, Header, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from ..schemas import Draw, DrawResult, Payload, RollingFrame
@@ -10,13 +12,14 @@ router = APIRouter()
 
 
 @router.post("/projects/{project_id}/stages/{stage_uid}/rounds/{round_id}/draw")
-async def draw(request: Request, project_id: str, stage_uid: str, round_id: str,
-               body: Draw) -> DrawResult:
+async def draw(request: Request, response: Response, project_id: str, stage_uid: str, round_id: str,
+               body: Draw, x_source_id: Optional[str] = Header(None)) -> DrawResult:
     state = request.app.state
-    result = await run_in_threadpool(lottery_service.draw, state.db, project_id, stage_uid, round_id, body)
-    state.hub.updated(project_id, "draw")
+    result, revision = await run_in_threadpool(lottery_service.draw, state.db, project_id, stage_uid, round_id, body)
+    response.headers["X-Workspace-Revision"] = revision
+    state.hub.updated(project_id, "draw", x_source_id)
     frame = state.hub.frames.get(project_id)
-    if frame and frame["stageUid"] == stage_uid and frame["roundId"] == round_id:
+    if frame and frame["isRolling"] and frame["stageUid"] == stage_uid and frame["roundId"] == round_id:
         state.hub.rolling({**frame, "isRolling": False})
     return result
 

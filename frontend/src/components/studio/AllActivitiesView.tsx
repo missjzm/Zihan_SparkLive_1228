@@ -26,6 +26,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 interface AllActivitiesViewProps {
   projects: StudioProjectState[];
   activeProjectId: string;
+  onOpenCurrent: (console: boolean) => void;
   onSelectProject: (id: string, openConsole?: boolean) => void;
   onCreateNew: () => void;
   onDuplicateProject: (source: StudioProjectState) => void;
@@ -75,6 +76,7 @@ interface DatePopoverState {
 export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
   projects,
   activeProjectId,
+  onOpenCurrent,
   onSelectProject,
   onCreateNew,
   onDuplicateProject,
@@ -549,7 +551,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                       <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => onSelectProject(proj.id, false)}
+                          onClick={() => isCurrent ? onOpenCurrent(false) : onSelectProject(proj.id, false)}
                           className="inline-flex h-8 w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#3F2E72] text-[13px] font-medium text-white transition hover:bg-[#32235D]"
                         >
                           <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -558,7 +560,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => onSelectProject(proj.id, true)}
+                          onClick={() => isCurrent ? onOpenCurrent(true) : onSelectProject(proj.id, true)}
                           className="inline-flex h-8 w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 text-[13px] font-medium text-emerald-800 transition hover:bg-emerald-600 hover:text-white"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" />

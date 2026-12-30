@@ -11,7 +11,8 @@ import {
 import { BrandLogo } from '../BrandLogo';
 import { PROJECT_STATUS_META } from '../../types/studio';
 import { useProject } from '../../services/useProject';
-import { errorText, getJoinInfo, joinProject } from '../../services/apiClient';
+import { ParticipantDanmakuPanel } from './ParticipantDanmakuPanel';
+import { errorText, getJoinInfo, joinProject, type Joined } from '../../services/apiClient';
 
 interface ParticipantJoinViewProps {
   projectId: string;
@@ -25,11 +26,24 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
   const [authInput, setAuthInput] = useState('');
   const [excelQuery, setExcelQuery] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [joinedInfo, setJoinedInfo] = useState<{
-    displayName: string;
-    subtitle: string;
-    joinedDate: string;
-  } | null>(null);
+  const storageKey = 'sparklive.join.' + projectId;
+  const [joinedInfo, setJoinedInfo] = useState<Joined | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+    } catch {
+      return null;
+    }
+  });
+
+  const remember = (identity: Joined | null) => {
+    setJoinedInfo(identity);
+    try {
+      if (identity) sessionStorage.setItem(storageKey, JSON.stringify(identity));
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      // Private browsers can block storage. The current visit still works.
+    }
+  };
 
   if (!project) {
     return (
@@ -54,7 +68,7 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      setJoinedInfo(await joinProject(projectId, {
+      remember(await joinProject(projectId, {
         mode: joinMode, nickname, joinCode: joinCodeInput, authInput, excelQuery,
       }));
     } catch (err) {
@@ -105,24 +119,23 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
                 <div className="mt-1 text-[13px] text-emerald-700">{joinedInfo.subtitle}</div>
               </div>
 
-              <div className="rounded-xl border border-violet-100 bg-[#FAF9FE] p-4 text-left text-[13px] text-slate-600">
-                <div className="flex items-center justify-between py-1">
-                  <span>签到日期</span>
-                  <span className="font-mono font-semibold text-slate-900">
-                    {joinedInfo.joinedDate}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span>参与环节数</span>
-                  <span className="font-mono text-[15px] font-bold text-[#2B1F52]">
-                    {project.stageCount}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-[13px] text-slate-500">
-                请留意现场主屏幕开奖与互动提示，祝您好运！
-              </p>
+              <button className="text-xs font-semibold text-violet-700 underline underline-offset-4"
+                onClick={() => {
+                  remember(null);
+                  setAuthInput('');
+                  setExcelQuery('');
+                  setNickname('');
+                  setJoinCodeInput('');
+                }}>
+                重新核验 / 切换身份
+              </button>
+              {project.status === 'ended' ? <p>本场活动已结束</p> : project.danmakuEnabled ? (
+                <ParticipantDanmakuPanel projectId={projectId} identity={joinedInfo} audit={project.danmakuAuditMode} />
+              ) : (
+                <p className="text-[13px] text-slate-500">
+                  {joinedInfo.joinedDate} · 共 {project.stageCount} 个环节，请留意现场主屏幕提示。
+                </p>
+              )}
             </div>
           ) : project.status === 'ended' ? (
             <div className="py-6 text-center">

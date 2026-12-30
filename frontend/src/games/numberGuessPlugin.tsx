@@ -1,4 +1,5 @@
 import React from 'react';
+import { useRemainingSeconds } from './liveClocks';
 import {
   BarChart3,
   ChevronRight,
@@ -108,7 +109,8 @@ export const NumberGuessStageView: React.FC<NumberGuessStageViewProps> = ({
   guessState,
   topWinners,
 }) => {
-  const { phase, remainingSec, submissions } = guessState;
+  const { phase, submissions } = guessState;
+  const remainingSec = useRemainingSeconds(guessState);
   const guessTotalSec = Math.max(5, stage.settings?.countdownSec ?? 30);
   const guessAllowDecimal = Boolean(stage.settings?.guessAllowDecimal);
   const rawTarget = Number(stage.settings?.guessTargetNumber ?? '618');
@@ -353,6 +355,7 @@ export const NumberGuessConsoleBar: React.FC<NumberGuessConsoleBarProps> = ({
   onRevealGuess,
   onNextStage,
 }) => {
+  const remainingSec = useRemainingSeconds(guessState);
   return (
     <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-violet-200 bg-white px-4 py-3 whitespace-nowrap shadow-xs">
       <div className="flex shrink-0 items-center gap-2.5 text-[13px]">
@@ -379,7 +382,7 @@ export const NumberGuessConsoleBar: React.FC<NumberGuessConsoleBarProps> = ({
         <span className="text-slate-600">
           倒计时{' '}
           <strong className="font-mono text-[15px] font-bold text-[#2B1F52]">
-            {formatGuessClock(guessState.remainingSec)}
+            {formatGuessClock(remainingSec)}
           </strong>
         </span>
         <span className="text-slate-300">|</span>

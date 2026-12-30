@@ -18,6 +18,9 @@ import {
   STUDIO_THEMES,
 } from '../../types/studio';
 
+import { EditorDanmakuOverlay } from './EditorDanmakuOverlay';
+import { useWidgetDraft } from './useCanvasDraft';
+
 export interface CanvasContextMenuPayload {
   clientX: number;
   clientY: number;
@@ -30,6 +33,7 @@ interface ScreenCanvasRendererProps {
   config: ScreenConfig;
   stage: StudioStage | null;
   interactive?: boolean;
+  disableAnimations?: boolean;
   selectedWidgetId?: string | null;
   onSelectWidget?: (id: string | null) => void;
   onUpdateWidget?: (id: string, patch: Partial<ScreenWidget>) => void;
@@ -37,6 +41,9 @@ interface ScreenCanvasRendererProps {
   onCanvasContextMenu?: (payload: CanvasContextMenuPayload) => void;
   /** Optional live interactive content rendered INSIDE the `stage` widget (preserves exact canvas layout & style). */
   liveStageContent?: React.ReactNode;
+  liveDanmaku?: (rows: number) => React.ReactNode;
+  overlay?: React.ReactNode;
+  joinCode?: React.ReactNode;
   /** Optional real-time winners list rendered INSIDE any visible `winners` widget. */
   liveWinners?: Array<{ name: string; prize: string }>;
   /** Edge-to-edge projection mode without rounded corners or outer shadow. */
@@ -207,15 +214,20 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
   config,
   stage,
   interactive = false,
+  disableAnimations = false,
   selectedWidgetId = null,
   onSelectWidget,
   onUpdateWidget,
   onDeleteWidget,
   onCanvasContextMenu,
   liveStageContent,
+  liveDanmaku,
+  overlay,
+  joinCode,
   liveWinners,
   borderless = false,
 }) => {
+  const { draft, start } = useWidgetDraft(onUpdateWidget);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const [editingField, setEditingField] = useState<{
@@ -345,38 +357,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
     e.stopPropagation();
     onSelectWidget?.(widget.id);
 
-    const rect = containerRef.current.getBoundingClientRect();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origX = widget.x;
-    const origY = widget.y;
-    const origW = widget.w;
-    const origH = widget.h;
-
-    const onMove = (ev: PointerEvent) => {
-      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
-      const dyPct = ((ev.clientY - startY) / rect.height) * 100;
-
-      if (mode === 'move') {
-        onUpdateWidget(widget.id, {
-          x: Math.round(Math.max(0, Math.min(100 - origW, origX + dxPct))),
-          y: Math.round(Math.max(0, Math.min(100 - origH, origY + dyPct))),
-        });
-      } else {
-        onUpdateWidget(widget.id, {
-          w: Math.round(Math.max(12, Math.min(100 - origX, origW + dxPct))),
-          h: Math.round(Math.max(8, Math.min(100 - origY, origH + dyPct))),
-        });
-      }
-    };
-
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    start(e, widget, containerRef.current.getBoundingClientRect(), mode === 'resize');
   };
 
   const renderWidgetBody = (w: ScreenWidget) => {
@@ -480,9 +461,11 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
       case 'qrcode':
         return (
           <div className={`flex h-full w-full items-center justify-center gap-2.5 px-3 ${boxClass}`}>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1 text-slate-900">
-              <QrCode className="h-8 w-8" />
-            </div>
+            {joinCode ?? (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1 text-slate-900">
+                <QrCode className="h-8 w-8" />
+              </div>
+            )}
             <div className="flex min-w-0 flex-col">
               {renderEditableText(w, 'text', w.text || '微信扫码参与', 'truncate text-[13px] font-medium text-white', '扫码主提示')}
               {renderEditableText(w, 'subtext', w.subtext || '同步大屏互动', 'truncate text-[13px] text-white/65', '扫码副提示')}
@@ -491,6 +474,10 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
         );
 
       case 'danmaku': {
+        if (liveDanmaku) {
+          const rows = Math.max(1, Math.floor((w.h * baseHeight / 100 - 8) / 26));
+          return liveDanmaku(rows);
+        }
         if (config.danmakuMode === 'off') {
           return (
             <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-white/20 text-[13px] text-white/50">
@@ -675,62 +662,12 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
         className="pointer-events-none absolute inset-0 z-[1]"
       />
 
-      {/* Animated Main-Screen Danmaku Overlay (Toggle + Speed + Top/Middle/Bottom/Fullscreen) */}
-      {(() => {
-        const dmEnabled =
-          config.danmakuEnabled !== undefined
-            ? config.danmakuEnabled
-            : config.danmakuMode !== 'off';
-        if (!dmEnabled) return null;
-
-        const dmPos =
-          config.danmakuPosition ??
-          (config.danmakuMode === 'fullscreen' ? 'fullscreen' : 'bottom');
-        const dmSpeed = config.danmakuSpeed ?? 'normal';
-        const duration = dmSpeed === 'slow' ? '24s' : dmSpeed === 'fast' ? '8s' : '14s';
-
-        const lanes =
-          dmPos === 'fullscreen'
-            ? [
-                { top: '14%', text: '🎉 新年快乐，蒸蒸日上！', color: 'text-white/90', delay: '0s' },
-                { top: '30%', text: '✨ 期待今晚压轴特等奖！', color: 'text-amber-200', delay: '-4s' },
-                { top: '48%', text: '🚀 2027 团队再创新高！', color: 'text-white/85', delay: '-2s' },
-                { top: '66%', text: '💫 星燃现场氛围太燃了！', color: 'text-amber-100', delay: '-6s' },
-                { top: '82%', text: '🏆 祝大家好运连连！', color: 'text-white/85', delay: '-3s' },
-              ]
-            : dmPos === 'top'
-              ? [
-                  { top: '5%', text: '🎉 欢迎莅临活动现场 · 新年快乐！', color: 'text-white/95', delay: '0s' },
-                  { top: '12%', text: '✨ 期待今晚压轴特等奖揭晓！', color: 'text-amber-200', delay: '-5s' },
-                ]
-              : dmPos === 'middle'
-                ? [
-                    { top: '42%', text: '🔥 祝愿团队新年再创佳绩！', color: 'text-white/95', delay: '0s' },
-                    { top: '50%', text: '✨ 恭喜研发中心陈思远中奖！', color: 'text-amber-200', delay: '-5s' },
-                  ]
-                : [
-                    { top: '82%', text: '🎉 祝愿团队新年再创佳绩！', color: 'text-white/95', delay: '0s' },
-                    { top: '90%', text: '✨ 期待今晚特等奖揭晓 · 好运连连！', color: 'text-amber-200', delay: '-5s' },
-                  ];
-
-        return (
-          <div className="pointer-events-none absolute inset-0 z-[25] overflow-hidden">
-            {lanes.map((lane, idx) => (
-              <div
-                key={`${dmPos}-${idx}`}
-                style={{
-                  top: lane.top,
-                  animationDuration: duration,
-                  animationDelay: lane.delay,
-                }}
-                className={`animate-danmaku absolute left-0 whitespace-nowrap rounded-full bg-black/35 px-3 py-0.5 text-[13px] font-medium shadow-xs backdrop-blur-[2px] ${lane.color}`}
-              >
-                {lane.text}
-              </div>
-            ))}
-          </div>
-        );
-      })()}
+      {liveDanmaku ? overlay : !disableAnimations && (config.danmakuEnabled ?? config.danmakuMode !== 'off') && (
+        <EditorDanmakuOverlay
+          dmPos={config.danmakuPosition ?? (config.danmakuMode === 'fullscreen' ? 'fullscreen' : 'bottom')}
+          dmSpeed={config.danmakuSpeed ?? 'normal'}
+        />
+      )}
 
       {/* REAL Unified Stage Frame Styles (rendered inside canvas so NEVER covered) */}
       {frameStyle === 'classic-header' && (
@@ -759,9 +696,10 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
       )}
 
       {config.widgets
-        .filter((w) => w.visible && !w.removed)
+        .filter((w) => w.visible && !w.removed && !(liveDanmaku && w.type === 'danmaku' && !config.danmakuEnabled))
         .sort((a, b) => a.zIndex - b.zIndex)
-        .map((w) => {
+        .map((widget) => {
+          const w = draft?.id === widget.id ? draft : widget;
           const isSelected = interactive && selectedWidgetId === w.id;
           const isCoreStage = w.type === 'stage';
 
@@ -786,7 +724,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
                 zIndex: w.zIndex,
               }}
               className={`group absolute ${
-                interactive ? 'cursor-move hover:ring-1 hover:ring-white/65' : ''
+                interactive ? 'touch-none cursor-move hover:ring-1 hover:ring-white/65' : ''
               } ${isSelected ? 'ring-2 ring-orange-400' : ''}`}
             >
               {renderWidgetBody(w)}

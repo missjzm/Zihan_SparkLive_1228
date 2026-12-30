@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from .config import Settings
-from .routers import health, join, live, planner, realtime, roster, workspace
+from .routers import danmaku, health, join, live, planner, realtime, roster, workspace
 from .services.realtime_hub import RealtimeHub
 from .services.workspace_service import ServiceError, prepare
 
@@ -43,6 +43,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     api = FastAPI(title="SparkLive", lifespan=lifespan)
     api.state.settings = config
     api.state.db = config.db_path
+    api.state.danmaku = danmaku.DanmakuService(config.db_path)
     api.state.hub = RealtimeHub()
     api.add_middleware(CORSMiddleware, allow_origins=config.cors_origins, allow_methods=["*"],
                        allow_headers=["*"], expose_headers=["X-Workspace-Revision"])
@@ -51,7 +52,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     async def business_error(request: Request, exc: ServiceError) -> JSONResponse:
         return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
-    for module in (health, workspace, join, live, roster, realtime, planner):
+    for module in (health, danmaku, workspace, join, live, roster, realtime, planner):
         api.include_router(module.router, prefix="/api")
     mount_frontend(api, config.static_dir)
     return api

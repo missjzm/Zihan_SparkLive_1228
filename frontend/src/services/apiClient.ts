@@ -1,5 +1,5 @@
 import type { GeneratedEventPlan, StructuredAiInput } from '../data/aiPlanner';
-import type { ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
+import type { DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
 
 type Env = { VITE_API_BASE_URL?: string; BASE_URL?: string };
 const env = (import.meta as ImportMeta & { env: Env }).env;
@@ -35,7 +35,7 @@ async function request(path: string, options?: RequestInit) {
 
 export async function json<T>(path: string, body?: unknown): Promise<T> {
   const res = await request(path, body === undefined ? undefined : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Source-Id': sourceId }, body: JSON.stringify(body),
   });
   return res.json();
 }
@@ -81,11 +81,21 @@ interface JoinInfo extends Pick<StudioProjectState, 'id' | 'title' | 'status'> {
   requireNickname: boolean;
   authMode: ScanAuthMode;
   authLabel: string;
+  danmakuEnabled: boolean;
+  danmakuAuditMode: DanmakuAuditMode;
 }
 
 export const getJoinInfo = (id: string) => json<JoinInfo>(projectPath(id) + '?view=join');
 export const generatePlan = (input: StructuredAiInput) =>
   json<GeneratedEventPlan>('/ai-planner/generate', input);
+
+export interface Joined {
+  displayName: string;
+  subtitle: string;
+  joinedDate: string;
+  participantId?: string;
+  avatarColor?: string;
+}
 
 export function joinProject(id: string, data: {
   mode: RosterJoinMode;
@@ -94,12 +104,83 @@ export function joinProject(id: string, data: {
   authInput?: string;
   excelQuery?: string;
 }) {
-  return json<{ displayName: string; subtitle: string; joinedDate: string }>(
+  return json<Joined>(
     `${projectPath(id)}/join`, data
   );
 }
 
-export function drawWinners(id: string, uid: string, rid: string, targetCount: number, candidateIds: string[]) {
+export async function drawWinners(id: string, uid: string, rid: string, targetCount: number, candidateIds: string[]) {
   const path = `${projectPath(id)}/stages/${encodeURIComponent(uid)}/rounds/${encodeURIComponent(rid)}/draw`;
-  return json<{ winners: ParticipantRecord[]; drawnAt: number }>(path, { targetCount, candidateIds });
+  const response = await request(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Source-Id': sourceId },
+    body: JSON.stringify({ targetCount, candidateIds }),
+  });
+  const result: { winners: ParticipantRecord[]; drawnAt: number } = await response.json();
+  return { ...result, revision: response.headers.get('X-Workspace-Revision')! };
 }
+
+export async function saveWorkspace(base: Awaited<ReturnType<typeof workspaceRequest>>, data: Workspace) {
+  let { revision } = base;
+  const previous = new Map(base.data.projects.map((p) => [p.id, p]));
+  const changed = data.projects.filter((p) => previous.get(p.id) !== p);
+  const structural = data.projects.length !== previous.size || changed.some((p) => !previous.has(p.id));
+  if (structural || changed.length > 1) return workspaceRequest({ data, revision });
+
+  const headers = () => ({
+    'Content-Type': 'application/json', 'X-Source-Id': sourceId, 'X-Workspace-Revision': revision,
+  });
+  let projects = data.projects;
+  if (changed.length) {
+    const project = changed[0];
+    const response = await request(projectPath(project.id), {
+      method: 'PUT', headers: headers(), body: JSON.stringify(project),
+    });
+    revision = response.headers.get('X-Workspace-Revision')!;
+    const saved: StudioProjectState = await response.json();
+    projects = projects.map((p) => p === project ? { ...project, updatedAt: saved.updatedAt } : p);
+  }
+  if (data.activeId !== base.data.activeId) {
+    const response = await request('/workspace/active', {
+      method: 'POST', headers: headers(), body: JSON.stringify({ activeId: data.activeId }),
+    });
+    revision = response.headers.get('X-Workspace-Revision')!;
+  }
+  return { data: { projects, activeId: data.activeId }, revision };
+}
+
+export interface DanmakuMessage {
+  id: string;
+  projectId: string;
+  senderId: string;
+  senderName: string;
+  avatarText: string;
+  avatarColor: string;
+  content: string;
+  color: string;
+  role: 'participant' | 'host';
+  status: 'approved' | 'pending';
+  pinned: boolean;
+  createdAt: number;
+}
+
+export type ModerationAction = 'approve' | 'reject' | 'pin' | 'unpin' | 'delete';
+export interface DanmakuHistory {
+  items: DanmakuMessage[];
+  pinned: DanmakuMessage | null;
+  stats: { total: number; approved: number; pending: number };
+  auditMode: DanmakuAuditMode;
+  enabled: boolean;
+}
+
+const danmakuPath = (id: string) => projectPath(id) + '/danmaku';
+export const getDanmaku = (id: string, status: DanmakuMessage['status'] | 'all' = 'approved', limit = 80) =>
+  json<DanmakuHistory>(danmakuPath(id) + '?status=' + status + '&limit=' + limit);
+
+type Submission = Pick<DanmakuMessage, 'content'> & Partial<Pick<DanmakuMessage,
+  'senderName' | 'senderId' | 'avatarText' | 'avatarColor' | 'color' | 'role'>>;
+export const sendDanmaku = (id: string, data: Submission) =>
+  json<{ message: DanmakuMessage; auditMode: DanmakuAuditMode }>(danmakuPath(id), data);
+export const moderateDanmaku = (id: string, mid: string, action: ModerationAction) =>
+  json(danmakuPath(id) + '/' + encodeURIComponent(mid) + '/moderate', { action });
+export const clearDanmaku = (id: string) =>
+  request(danmakuPath(id), { method: 'DELETE', headers: { 'X-Source-Id': sourceId } });

@@ -118,3 +118,8 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(251, 146, 60, 0.55);
 }
+
+@keyframes live-danmaku {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-100% - var(--stage-width)), 0, 0); }
+}

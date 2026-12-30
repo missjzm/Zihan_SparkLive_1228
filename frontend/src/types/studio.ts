@@ -338,6 +338,7 @@ export interface GuessSubmissionRecord {
 export type GuessPhase = 'idle' | 'collecting' | 'closed' | 'revealed';
 
 export interface GuessStageRuntimeState {
+  endsAt?: number;
   phase: GuessPhase;
   remainingSec: number;
   submissions: GuessSubmissionRecord[];
@@ -346,6 +347,7 @@ export interface GuessStageRuntimeState {
 
 /** Persistent live control & winner records saved with the project so F5 refresh / tab switch never loses results */
 export interface ProjectLiveRuntimeState {
+  danmakuVisible?: boolean;
   activeSeqIdx: number;
   completedUids: string[];
   selectedRoundByStage: Record<string, string>;
@@ -986,6 +988,7 @@ export function getProjectTotalHeadcount(proj: Pick<StudioProjectState, 'roster'
 
 /** Unified check for whether a project has active danmaku (main screen overlay OR enabled sub-screen danmaku) */
 export function projectHasDanmaku(proj: StudioProjectState): boolean {
+  if (proj.liveState?.danmakuVisible !== undefined) return proj.liveState.danmakuVisible;
   const mainConfig = proj.screens[0]?.config;
   const mainDanmakuOn =
     mainConfig?.danmakuEnabled !== undefined

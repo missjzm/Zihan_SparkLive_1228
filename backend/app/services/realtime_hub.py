@@ -12,26 +12,34 @@ class RealtimeHub:
     """One event loop per server. A global subscriber receives all project events."""
 
     def __init__(self) -> None:
-        self.listeners: dict[asyncio.Queue, Optional[str]] = {}
+        self.listeners: dict[asyncio.Queue, tuple[Optional[str], str]] = {}
         self.frames: dict[str, Payload] = {}
 
-    def subscribe(self, project_id: Optional[str] = None) -> asyncio.Queue:
+    def subscribe(self, project_id: Optional[str] = None, channel: str = "all") -> asyncio.Queue:
         queue: asyncio.Queue = asyncio.Queue(maxsize=64)
-        self.listeners[queue] = project_id
+        self.listeners[queue] = (project_id, channel)
         return queue
 
     def unsubscribe(self, queue: asyncio.Queue) -> None:
         self.listeners.pop(queue, None)
 
     def publish(self, message: Payload, project_id: Optional[str] = None) -> None:
-        for queue, scope in self.listeners.items():
+        kind = message["type"]
+        danmaku = kind.startswith("DANMAKU_")
+        for queue, (scope, channel) in self.listeners.items():
+            if channel == "workspace" and danmaku:
+                continue
+            if channel == "moderator" and not danmaku:
+                continue
+            if channel == "public" and kind == "DANMAKU_PENDING":
+                continue
             if project_id and scope and scope != project_id:
                 continue
             if queue.full():
-                # Invalidate stale state instead of losing a project update behind scroll ticks.
+                # Let EventSource reconnect and refresh its own subscriptions.
                 while not queue.empty():
                     queue.get_nowait()
-                queue.put_nowait({"type": "PROJECT_UPDATED", "source": "resync"})
+                queue.put_nowait(None)
             queue.put_nowait(message)
 
     def updated(self, project_id: str, source: str, source_id: Optional[str] = None) -> None:
@@ -40,19 +48,28 @@ class RealtimeHub:
 
     def rolling(self, frame: Payload) -> None:
         pid = frame["projectId"]
+        previous = self.frames.get(pid)
         self.frames[pid] = frame
+        # The draw transaction can already have stopped this round before the console ACK.
+        if previous and not frame["isRolling"] and not previous["isRolling"]:
+            keys = ("stageUid", "roundId", "intervalMs", "sourceId")
+            if all(previous.get(key) == frame.get(key) for key in keys):
+                return
         self.publish({"type": "ROLLING_FRAME", "payload": frame}, pid)
 
-    async def stream(self, project_id: Optional[str]) -> AsyncIterator[str]:
-        queue = self.subscribe(project_id)
+    async def stream(self, project_id: Optional[str], channel: str = "all") -> AsyncIterator[str]:
+        queue = self.subscribe(project_id, channel)
         try:
             yield "retry: 2000\n\n"
-            if project_id in self.frames:
+            if channel != "moderator" and project_id in self.frames:
                 frame = self.frames[project_id]
                 yield encode({"type": "ROLLING_FRAME", "payload": frame})
             while True:
                 try:
-                    yield encode(await asyncio.wait_for(queue.get(), timeout=15))
+                    event = await asyncio.wait_for(queue.get(), timeout=15)
+                    if event is None:
+                        return
+                    yield encode(event)
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"
         finally:

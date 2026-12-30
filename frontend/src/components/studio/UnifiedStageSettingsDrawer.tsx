@@ -380,6 +380,19 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                 </div>
               </div>
 
+              {(stage.moduleId.includes('danmaku') || /弹幕/.test(stage.name + stage.play)) && (
+                <label className="block rounded-xl bg-white p-4 font-semibold text-slate-700">
+                  弹幕审核方式
+                  <select className="mt-2 w-full rounded-lg border border-violet-200 p-2"
+                    value={settings.danmakuAuditMode ?? 'autoFilter'}
+                    onChange={(e) => updateSettings({ danmakuAuditMode: e.target.value as DanmakuAuditMode })}>
+                    <option value="autoFilter">自动过滤，敏感内容转人工审核</option>
+                    <option value="manual">全部先审后播</option>
+                    <option value="direct">直接上屏</option>
+                  </select>
+                </label>
+              )}
+
               {/* 参与范围与准入 */}
               <div className="space-y-3.5 rounded-xl border border-violet-100 bg-white p-4">
                 <div className="flex items-center gap-1.5">

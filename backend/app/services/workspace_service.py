@@ -87,6 +87,16 @@ def workspace(path: Path) -> tuple[Payload, str]:
         return snapshot(conn)
 
 
+def check_revision(conn: Connection, revision: Optional[str]) -> None:
+    if revision is not None and revision != meta(conn, "revision"):
+        raise ServiceError("工作区已有更新，请同步后重试", 409)
+
+
+def require_project(conn: Connection, project_id: str) -> None:
+    if not conn.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone():
+        raise ServiceError("未找到该活动", 404)
+
+
 def replace(path: Path, body: Workspace, revision: Optional[str]) -> tuple[Payload, str, list[str]]:
     projects = {p.id: p.model_dump() for p in body.projects}
     if len(projects) != len(body.projects):
@@ -94,8 +104,7 @@ def replace(path: Path, body: Workspace, revision: Optional[str]) -> tuple[Paylo
     if body.activeId not in projects and (projects or body.activeId):
         raise ServiceError("当前活动不存在")
     with transaction(path, write=True) as conn:
-        if revision is not None and revision != meta(conn, "revision"):
-            raise ServiceError("工作区已有更新，请同步后重试", 409)
+        check_revision(conn, revision)
         previous = {p["id"]: p for p in snapshot(conn)[0]["projects"]}
         removed = previous.keys() - projects.keys()
         changed = [pid for pid, p in projects.items() if previous.get(pid) != p]
@@ -108,26 +117,31 @@ def replace(path: Path, body: Workspace, revision: Optional[str]) -> tuple[Paylo
         return (*snapshot(conn), changed + list(removed))
 
 
-def activate(path: Path, project_id: str) -> Payload:
+def activate(path: Path, project_id: str, revision: Optional[str] = None) -> tuple[str, bool]:
     with transaction(path, write=True) as conn:
-        load(conn, project_id)
-        set_meta(conn, "active_project_id", project_id)
-        bump_revision(conn)
-        return {"activeId": project_id}
+        require_project(conn, project_id)
+        check_revision(conn, revision)
+        changed = meta(conn, "active_project_id") != project_id
+        if changed:
+            set_meta(conn, "active_project_id", project_id)
+            bump_revision(conn)
+        return meta(conn, "revision"), changed
 
 
-def write_project(path: Path, project: Payload, project_id: Optional[str] = None) -> Payload:
+def write_project(path: Path, project: Payload, project_id: Optional[str] = None,
+                  revision: Optional[str] = None) -> tuple[Payload, str]:
     with transaction(path, write=True) as conn:
         if project_id is not None:
             if project_id != project["id"]:
                 raise ServiceError("活动 ID 不一致")
-            load(conn, project_id)
+            check_revision(conn, revision)
+            require_project(conn, project_id)
         elif conn.execute("SELECT 1 FROM projects WHERE id=?", (project["id"],)).fetchone():
             raise ServiceError("活动已存在", 409)
         save(conn, project)
         if not meta(conn, "active_project_id"):
             set_meta(conn, "active_project_id", project["id"])
-        return project
+        return project, meta(conn, "revision")
 
 
 def delete_project(path: Path, project_id: str) -> None:

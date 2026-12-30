@@ -20,7 +20,7 @@ import {
   computeGuessTopWinners,
   resolveGuessWinnerCount,
 } from '../../games/numberGuessPlugin';
-import { ScreenCanvasRenderer } from './ScreenCanvasRenderer';
+import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
 
 interface DisplayOutputViewProps {
   projectId: string;
@@ -106,7 +106,7 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
         st.runMode === 'continuous' &&
         st.enabled &&
         st.assignedScreenIds.includes(activeScreen.id) &&
-        (st.moduleId.includes('danmaku') || /弹幕/.test(st.name))
+        (st.moduleId.includes('danmaku') || /弹幕/.test(st.name + st.play))
     );
 
   const resolvedConfig = {
@@ -117,6 +117,10 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
           danmakuEnabled: activeScreen.config.danmakuEnabled ?? subDanmakuActive,
         }),
   };
+
+  if (liveState.danmakuVisible === false || (isMain && liveState.danmakuVisible === true)) {
+    resolvedConfig.danmakuEnabled = liveState.danmakuVisible;
+  }
 
   // Live winners across entire event (powers Honor Board on sub-screens & winners widget on main screen)
   const liveWinners = getProjectAllLiveWinners(project).map((w) => ({
@@ -158,7 +162,6 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
           rollingFrame.roundId === currentRound.id &&
           rollingFrame.isRolling
       );
-      const tickNow = rollingFrame?.rollTick ?? 0;
 
       liveStageContent = (
         <RollingLotteryStageView
@@ -166,7 +169,7 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
           roster={project.roster}
           currentRound={currentRound}
           isRolling={isRollingNow}
-          rollTick={tickNow}
+          frame={rollingFrame}
           eligiblePool={eligiblePool}
           lockedWinners={lockedWinners}
         />
@@ -216,14 +219,17 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   return (
     <div className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-black select-none">
       <div style={fitBoxStyle}>
-        <ScreenCanvasRenderer
-          config={resolvedConfig}
-          stage={isCustomPageStage(currentSeqStage ?? { moduleId: '' }) ? null : currentSeqStage}
-          interactive={false}
-          liveStageContent={liveStageContent}
-          liveWinners={liveWinners}
-          borderless
-        />
+        <LiveDanmakuProvider projectId={project.id}>
+          <LiveDanmakuCanvas
+            projectId={project.id}
+            config={resolvedConfig}
+            stage={isCustomPageStage(currentSeqStage ?? { moduleId: '' }) ? null : currentSeqStage}
+            interactive={false}
+            liveStageContent={liveStageContent}
+            liveWinners={liveWinners}
+            borderless
+          />
+        </LiveDanmakuProvider>
       </div>
 
       {/* Auto-hiding top-right micro toolbar (invisible unless mouse hovers top-right corner) */}

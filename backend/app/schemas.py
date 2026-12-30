@@ -34,6 +34,8 @@ class Joined(BaseModel):
     displayName: str
     subtitle: str
     joinedDate: str
+    participantId: Optional[str] = None
+    avatarColor: Optional[str] = None
 
 
 class Draw(BaseModel):
@@ -57,6 +59,8 @@ class RollingFrame(BaseModel):
     roundId: str
     isRolling: bool
     rollTick: int
+    intervalMs: Optional[int] = Field(None, ge=16)
+    startedAt: Optional[int] = None
     sourceId: Optional[str] = None
 
 

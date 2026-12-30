@@ -63,11 +63,6 @@ import {
   isPrizeEligibleStage,
 } from '../../types/studio';
 import { useWorkspace } from '../../services/useWorkspace';
-import { ScreenEditorWorkspace } from './ScreenEditorWorkspace';
-import { RosterManagementWorkspace } from './RosterManagementWorkspace';
-import { LiveConsoleWorkspace } from './LiveConsoleWorkspace';
-import { PublishActivityWorkspace } from './PublishActivityWorkspace';
-import { AllActivitiesView } from './AllActivitiesView';
 import { StudioProjectionModal } from './StudioProjectionModal';
 import { NewProjectModal } from './NewProjectModal';
 import { UnifiedStageSettingsDrawer } from './UnifiedStageSettingsDrawer';
@@ -75,6 +70,22 @@ import { GlobalPrizePoolModal } from './GlobalPrizePoolModal';
 import { ModuleHoverPreview } from './ModuleHoverPreview';
 import { HelpHint } from './HelpHint';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+
+const ScreenEditorWorkspace = React.lazy(() =>
+  import('./ScreenEditorWorkspace').then((m) => ({ default: m.ScreenEditorWorkspace }))
+);
+const RosterManagementWorkspace = React.lazy(() =>
+  import('./RosterManagementWorkspace').then((m) => ({ default: m.RosterManagementWorkspace }))
+);
+const LiveConsoleWorkspace = React.lazy(() =>
+  import('./LiveConsoleWorkspace').then((m) => ({ default: m.LiveConsoleWorkspace }))
+);
+const PublishActivityWorkspace = React.lazy(() =>
+  import('./PublishActivityWorkspace').then((m) => ({ default: m.PublishActivityWorkspace }))
+);
+const AllActivitiesView = React.lazy(() =>
+  import('./AllActivitiesView').then((m) => ({ default: m.AllActivitiesView }))
+);
 
 type StudioTab = 'activities' | 'program' | 'roster' | 'screen' | 'publish' | 'console';
 
@@ -236,7 +247,7 @@ type EditorProps = ReturnType<typeof useWorkspace> & {
   workspace: NonNullable<ReturnType<typeof useWorkspace>['workspace']>;
 };
 
-const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, warning, retry, flush }) => {
+const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, warning, retry, flush, activate }) => {
   const { projects, activeId: activeProjectId } = workspace;
 
   const setProjects = (updater: React.SetStateAction<StudioProjectState[]>) => {
@@ -329,18 +340,20 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
   };
 
   const handleUpdateLiveState = useCallback(
-    (updater: (prev: ProjectLiveRuntimeState) => ProjectLiveRuntimeState, drawnAt?: number) => {
+    (updater: (prev: ProjectLiveRuntimeState) => ProjectLiveRuntimeState, drawnAt?: number, revision?: string) => {
       setWorkspace((prev) => ({
         ...prev,
         projects: prev.projects.map((p) => {
-          if (p.id !== activeProjectId || (drawnAt && p.updatedAt >= drawnAt)) return p;
+          if (p.id !== activeProjectId) return p;
+          const liveState = updater(p.liveState ?? createDefaultProjectLiveState());
+          if (liveState === p.liveState) return p;
           return {
             ...p,
-            liveState: updater(p.liveState ?? createDefaultProjectLiveState()),
+            liveState,
             updatedAt: drawnAt ?? Date.now(),
           };
         }),
-      }), drawnAt !== undefined);
+      }), revision);
     },
     [activeProjectId, setWorkspace]
   );
@@ -396,10 +409,15 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
     setActiveTab('program');
   };
 
-  const handleSelectProject = (id: string, openConsole = false) => {
-    setActiveProjectId(id);
+  const openCurrentProject = (openConsole = false) => {
     setEditingStageUid(null);
     setActiveTab(openConsole ? 'console' : 'program');
+  };
+
+  const handleSelectProject = (id: string, openConsole = false) => {
+    if (id === activeProjectId) return;
+    activate(id);
+    openCurrentProject(openConsole);
   };
 
   const filteredModules = ACTIVITY_LIBRARY.filter((mod) => {
@@ -1003,10 +1021,12 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
 
       {/* 2. BELOW-HEADER WORKSPACE CONTAINER */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <React.Suspense fallback={<div className="m-auto text-sm text-violet-900">正在加载工作区…</div>}>
         {activeTab === 'activities' ? (
           <AllActivitiesView
             projects={projects}
             activeProjectId={project.id}
+            onOpenCurrent={openCurrentProject}
             onSelectProject={handleSelectProject}
             onCreateNew={() => setNewProjectOpen(true)}
             onDuplicateProject={handleDuplicateProject}
@@ -2269,6 +2289,8 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
             </main>
           </div>
         )}
+
+        </React.Suspense>
 
         {/* Unified Right Settings Drawer (All Main & Sub-Screen Activities) */}
         {activeTab === 'program' && editingStage && (

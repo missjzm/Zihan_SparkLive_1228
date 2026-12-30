@@ -22,10 +22,12 @@ export function useProject<T>(projectId: string, load: (id: string) => Promise<T
         setError(errorText(err));
       }
     };
-    void reload();
+    queueMicrotask(() => { if (seq === 0) void reload(); });
     const close = subscribeScreenSync((msg) => {
-      if (msg.type === 'PROJECT_UPDATED') void reload();
-      else setFrame(msg.payload);
+      if (msg.type === 'ROLLING_FRAME') setFrame(msg.payload);
+      if (msg.type !== 'PROJECT_UPDATED' || msg.source === 'active') return;
+      if (msg.source === 'draw') setFrame(null);
+      void reload();
     }, reload, projectId);
     return () => {
       seq++;

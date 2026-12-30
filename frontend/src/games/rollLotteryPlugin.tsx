@@ -1,4 +1,6 @@
 import React from 'react';
+import { useRollTick } from './liveClocks';
+import type { RollingFrameSyncPayload } from '../utils/screenSync';
 import { Award, CheckCircle2, ChevronRight, Gift, Play, RotateCcw } from 'lucide-react';
 import {
   ParticipantRecord,
@@ -17,7 +19,7 @@ interface RollingLotteryStageViewProps {
   roster: RosterConfig;
   currentRound: RollLotteryRoundConfig;
   isRolling: boolean;
-  rollTick: number;
+  frame: RollingFrameSyncPayload | null;
   eligiblePool: ParticipantRecord[];
   lockedWinners: ParticipantRecord[];
 }
@@ -27,10 +29,11 @@ export const RollingLotteryStageView: React.FC<RollingLotteryStageViewProps> = (
   roster,
   currentRound,
   isRolling,
-  rollTick,
+  frame,
   eligiblePool,
   lockedWinners,
 }) => {
+  const rollTick = useRollTick(isRolling ? frame : null);
   const targetWinnerCount = Math.max(1, currentRound.winnerCount ?? 1);
   const hasLockedCurrentRound = !isRolling && lockedWinners.length > 0;
   const showMemberAvatar = stage.settings?.showAvatar !== false;
@@ -188,6 +191,7 @@ interface RollingLotteryConsoleBarProps {
   currentRound: RollLotteryRoundConfig;
   stageWinnersMap: Record<string, ParticipantRecord[]>;
   isRolling: boolean;
+  confirmingRoll: boolean;
   eligibleCount: number;
   canGoNextRound: boolean;
   canAdvanceNextStage: boolean;
@@ -204,6 +208,7 @@ export const RollingLotteryConsoleBar: React.FC<RollingLotteryConsoleBarProps> =
   currentRound,
   stageWinnersMap,
   isRolling,
+  confirmingRoll,
   eligibleCount,
   canGoNextRound,
   canAdvanceNextStage,
@@ -293,11 +298,12 @@ export const RollingLotteryConsoleBar: React.FC<RollingLotteryConsoleBarProps> =
         {isRolling ? (
           <button
             type="button"
+            disabled={confirmingRoll}
             onClick={onConfirmLock}
             className="inline-flex h-9 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-[13px] font-bold whitespace-nowrap text-white shadow-xs transition hover:brightness-105 active:scale-95"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
-            确认
+            {confirmingRoll ? '开奖确认中…' : '确认开奖'}
           </button>
         ) : hasLockedCurrentRound ? (
           <button

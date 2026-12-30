@@ -17,6 +17,27 @@ CREATE TABLE IF NOT EXISTS draw_audit_logs(
     round_id TEXT NOT NULL, pool_size INTEGER NOT NULL, winner_count INTEGER NOT NULL,
     winner_ids_json TEXT NOT NULL, algorithm TEXT NOT NULL, created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS danmaku_messages(
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    sender_id TEXT NOT NULL DEFAULT '',
+    sender_name TEXT NOT NULL,
+    avatar_text TEXT NOT NULL,
+    avatar_color TEXT NOT NULL DEFAULT 'bg-violet-500',
+    content TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '#FFFFFF',
+    role TEXT NOT NULL DEFAULT 'participant',
+    status TEXT NOT NULL DEFAULT 'approved',
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS danmaku_by_project ON danmaku_messages(project_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS danmaku_by_status ON danmaku_messages(project_id, status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS danmaku_pin ON danmaku_messages(project_id) WHERE pinned=1;
+CREATE TRIGGER IF NOT EXISTS delete_project_danmaku AFTER DELETE ON projects
+BEGIN
+    DELETE FROM danmaku_messages WHERE project_id=OLD.id;
+END;
 CREATE INDEX IF NOT EXISTS draw_history ON draw_audit_logs(project_id, created_at DESC);
 """
 

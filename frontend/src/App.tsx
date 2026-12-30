@@ -8,12 +8,19 @@ import { PricingSection } from './components/PricingSection';
 import { ContactSection } from './components/ContactSection';
 import { AuthModal, AuthMode } from './components/AuthModal';
 import { FullscreenStageModal } from './components/FullscreenStageModal';
-import { OrchestratorStudioApp } from './components/studio/OrchestratorStudioApp';
-import { ParticipantJoinView } from './components/studio/ParticipantJoinView';
-import { DisplayOutputView } from './components/studio/DisplayOutputView';
 import { StageTemplate } from './data/mockData';
 import { DEFAULT_EVENT_PLAN, GeneratedEventPlan } from './data/aiPlanner';
 import { openOrchestratorInNewTab } from './types/studio';
+
+const OrchestratorStudioApp = React.lazy(() =>
+  import('./components/studio/OrchestratorStudioApp').then((m) => ({ default: m.OrchestratorStudioApp }))
+);
+const ParticipantJoinView = React.lazy(() =>
+  import('./components/studio/ParticipantJoinView').then((m) => ({ default: m.ParticipantJoinView }))
+);
+const DisplayOutputView = React.lazy(() =>
+  import('./components/studio/DisplayOutputView').then((m) => ({ default: m.DisplayOutputView }))
+);
 
 function planToFullscreenTemplate(plan: GeneratedEventPlan): StageTemplate {
   const themeStyles: Record<
@@ -70,21 +77,14 @@ export function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(null);
   const [fullscreenTemplate, setFullscreenTemplate] = useState<StageTemplate | null>(null);
 
-  if (displayProjectId) {
+  if (displayProjectId || joinProjectId || isStudioMode) {
     return (
-      <DisplayOutputView
-        projectId={displayProjectId}
-        initialScreenId={displayScreenId}
-      />
+      <React.Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#1B1136] text-white">正在加载现场…</div>}>
+        {displayProjectId ? <DisplayOutputView projectId={displayProjectId} initialScreenId={displayScreenId} />
+          : joinProjectId ? <ParticipantJoinView key={joinProjectId} projectId={joinProjectId} />
+          : <OrchestratorStudioApp />}
+      </React.Suspense>
     );
-  }
-
-  if (joinProjectId) {
-    return <ParticipantJoinView projectId={joinProjectId} />;
-  }
-
-  if (isStudioMode) {
-    return <OrchestratorStudioApp />;
   }
 
   const handleOpenOrchestrator = (planToLoad?: GeneratedEventPlan) => {

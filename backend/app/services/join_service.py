@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from ..db import transaction
 from ..schemas import Join, Joined, Payload
+from .danmaku_service import settings
 from .workspace_service import ServiceError, load, save
 
 COLORS = ("bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-amber-500", "bg-rose-500")
@@ -19,6 +20,7 @@ def join_mode(roster: Payload) -> str:
 
 def join_info(project: Payload) -> Payload:
     """Only send information used to render the public join form."""
+    enabled, audit = settings(project)
     roster = project["roster"]
     config = roster.get("scanJoinConfig", {})
     mode = join_mode(roster)
@@ -27,6 +29,7 @@ def join_info(project: Payload) -> Payload:
     key = config.get("authFieldKey") or "empNo"
     return {
         "id": project["id"], "title": project["title"], "status": project["status"],
+        "danmakuEnabled": enabled, "danmakuAuditMode": audit,
         "joinMode": mode, "totalHeadcount": excel + scanned,
         "stageCount": sum(bool(stage.get("enabled")) for stage in project["stages"]),
         "requireNickname": bool(config.get("requireNickname")),
@@ -46,7 +49,8 @@ def whitelist(roster: Payload, query: str) -> Joined:
         name = values.get("name") or next(iter(values.values()), "") or "特邀嘉宾"
         department = values.get("department")
         subtitle = f"{department} · 名单核验通过" if department else "预设名单核验通过"
-        return Joined(displayName=name, subtitle=subtitle, joinedDate=date.today().isoformat())
+        return Joined(displayName=name, subtitle=subtitle, joinedDate=date.today().isoformat(),
+                      participantId=member["id"], avatarColor=member.get("avatarColor") or COLORS[2])
     raise ServiceError("未在预设名单中匹配到您的信息，请联系活动主办方核实")
 
 
@@ -95,4 +99,5 @@ def join(path: Path, project_id: str, body: Join) -> Joined:
         project["expectedHeadcount"] = len(roster["members"]) + len(members)
         save(conn, project)
         subtitle = "活动码验证通过" if body.mode == "code" else "已成功加入现场互动奖池"
-        return Joined(displayName=name, subtitle=subtitle, joinedDate=today)
+        return Joined(displayName=name, subtitle=subtitle, joinedDate=today,
+                      participantId=members[0]["id"], avatarColor=members[0]["avatarColor"])

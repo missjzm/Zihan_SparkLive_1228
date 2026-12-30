@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearPlanHandoff, readPlanHandoff, type StudioProjectState } from '../types/studio';
 import { subscribeScreenSync } from '../utils/screenSync';
-import { ApiError, errorText, workspaceRequest, type Workspace } from './apiClient';
+import { ApiError, errorText, saveWorkspace, workspaceRequest, type Workspace } from './apiClient';
 
 type Snapshot = Awaited<ReturnType<typeof workspaceRequest>>;
 type Update = (previous: Workspace) => Workspace;
@@ -43,6 +43,34 @@ function rebase(base: Workspace, local: Workspace, remote: Workspace): Workspace
   return { projects, activeId: projects.some((p) => p.id === active) ? active : projects[0]?.id ?? '' };
 }
 
+function reuseProjects(base: Workspace, next: Workspace) {
+  const previous = new Map(base.projects.map((p) => [p.id, p]));
+  next.projects = next.projects.map((p) => {
+    const old = previous.get(p.id);
+    return old && old.updatedAt === p.updatedAt ? old : p;
+  });
+}
+
+function applyHandoff(
+  data: Workspace, hydrated: { current: boolean }, handoff: { current: string }, update: (edit: Update) => void
+) {
+  if (!hydrated.current) {
+    hydrated.current = true;
+    const project = readPlanHandoff();
+    if (project) {
+      handoff.current = project.id;
+      update((w) => ({
+        projects: w.projects.some((p) => p.id === project.id) ? w.projects : [project, ...w.projects],
+        activeId: project.id,
+      }));
+    }
+  }
+  if (handoff.current && data.projects.some((p) => p.id === handoff.current)) {
+    clearPlanHandoff(handoff.current);
+    handoff.current = '';
+  }
+}
+
 export function useWorkspace() {
   const [workspace, render] = useState<Workspace | null>(null);
   const [warning, setWarning] = useState('');
@@ -52,11 +80,15 @@ export function useWorkspace() {
   const handoff = useRef('');
   const queue = useRef(Promise.resolve());
 
-  const update = useCallback((edit: Update, committed = false) => {
+  const update = useCallback((edit: Update, committedRevision?: string) => {
     if (!local.current || !server.current) return;
+    if (committedRevision && Number(committedRevision) <= Number(server.current.revision)) return;
     const next = edit(local.current);
     // A /draw response is already committed. Reflect it without scheduling a new PUT.
-    if (committed) {
+    if (committedRevision) {
+      if (Number(committedRevision) === Number(server.current.revision) + 1) {
+        server.current.revision = committedRevision;
+      }
       const base = server.current.data;
       server.current.data = local.current === base ? next : edit(base);
     }
@@ -69,38 +101,25 @@ export function useWorkspace() {
       const base = server.current;
       const data = local.current;
       if (save && (!hydratedFromServerRef.current || !data || !base || base.data === data)) return;
-      const pending = save && base && data ? { data, revision: base.revision } : undefined;
+      const pending = save && base && data ? data : undefined;
       let next: Snapshot;
       let conflict = false;
       try {
-        next = await workspaceRequest(pending);
+        next = base && pending ? await saveWorkspace(base, pending) : await workspaceRequest();
       } catch (err) {
         if (!(err instanceof ApiError && err.status === 409 && pending)) throw err;
         next = await workspaceRequest();
         conflict = true;
       }
-      if (!save && base?.revision === next.revision) return;
-      const original = pending && !conflict ? pending.data : base?.data;
+      if (!save && base && Number(base.revision) >= Number(next.revision)) return;
+      if (base) reuseProjects(base.data, next.data);
+      const original = pending && !conflict ? pending : base?.data;
       const merged = original && local.current ? rebase(original, local.current, next.data) : next.data;
       server.current = next;
       local.current = merged;
       render(merged);
       setWarning('');
-      if (!hydratedFromServerRef.current) {
-        hydratedFromServerRef.current = true;
-        const project = readPlanHandoff();
-        if (project) {
-          handoff.current = project.id;
-          update((w) => ({
-            projects: w.projects.some((p) => p.id === project.id) ? w.projects : [project, ...w.projects],
-            activeId: project.id,
-          }));
-        }
-      }
-      if (handoff.current && next.data.projects.some((p) => p.id === handoff.current)) {
-        clearPlanHandoff(handoff.current);
-        handoff.current = '';
-      }
+      applyHandoff(next.data, hydratedFromServerRef, handoff, update);
       if (conflict && merged !== next.data) {
         throw new Error('工作区有并发更新，已合并，正在重新保存');
       }
@@ -111,6 +130,12 @@ export function useWorkspace() {
 
   const flush = useCallback(() => sync(true), [sync]);
 
+  const activate = useCallback((activeId: string) => {
+    if (!local.current || local.current.activeId === activeId) return;
+    update((prev) => ({ ...prev, activeId }));
+    void flush();
+  }, [update, flush]);
+
   const isDirty = useCallback(() => Boolean(local.current && local.current !== server.current?.data), []);
   useWorkspaceEvents(sync, isDirty);
 
@@ -120,13 +145,14 @@ export function useWorkspace() {
     return () => window.clearTimeout(timer);
   }, [workspace, flush]);
 
-  return { workspace, update, flush, warning, retry: () => sync(isDirty()) };
+  return { workspace, update, activate, flush, warning, retry: () => sync(isDirty()) };
 }
 
 function useWorkspaceEvents(sync: (save: boolean) => Promise<void>, isDirty: () => boolean) {
   useEffect(() => {
     const reload = () => { void sync(false); };
-    reload();
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) reload(); });
     const close = subscribeScreenSync((msg) => {
       if (msg.type === 'PROJECT_UPDATED') reload();
     }, reload);
@@ -139,6 +165,7 @@ function useWorkspaceEvents(sync: (save: boolean) => Promise<void>, isDirty: () 
     };
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
+      mounted = false;
       close();
       window.removeEventListener('beforeunload', beforeUnload);
     };

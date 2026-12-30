@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useStyleDraft } from './useCanvasDraft';
 import { createPortal } from 'react-dom';
 import {
   Plus,
@@ -213,10 +214,11 @@ const STYLE_PRESETS: Array<{
   },
 ];
 
-const SlideThumbnail: React.FC<{
+const SlideThumbnail = React.memo(({ config, stage, globalStyle }: {
+  globalStyle: GlobalStyleSpec;
   config: ScreenConfig;
   stage: StudioStage | null;
-}> = ({ config, stage }) => {
+}) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.28);
   const baseWidth = 680;
@@ -243,11 +245,20 @@ const SlideThumbnail: React.FC<{
           transform: `scale(${scale})`,
         }}
       >
-        <ScreenCanvasRenderer config={config} stage={stage} interactive={false} />
+        <ScreenCanvasRenderer disableAnimations stage={stage} config={{
+          ...config,
+          frameStyle: config.frameStyle ?? globalStyle.frameStyle,
+          cardStyle: config.cardStyle ?? globalStyle.cardStyle,
+          customBgColor: config.customBgColor ?? globalStyle.customBgColor,
+          customBgImage: config.customBgImage ?? globalStyle.customBgImage,
+          bgBrightness: config.bgBrightness ?? globalStyle.bgBrightness,
+          bgShadowMode: config.bgShadowMode ?? globalStyle.bgShadowMode,
+          bgShadowOpacity: config.bgShadowOpacity ?? globalStyle.bgShadowOpacity,
+        }} />
       </div>
     </div>
   );
-};
+});
 
 export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
   eventTitle,
@@ -554,6 +565,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
     }));
     commitScreens(syncedScreens, nextStyle);
   };
+
+  const visual = useStyleDraft(activeCustomStage?.uid ?? activeScreenId, applyGlobalStylePatch);
 
   const handleBgImageUpload = (file: File | undefined) => {
     if (!file) return;
@@ -1122,6 +1135,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                 <div className="rounded-2xl border border-violet-200/90 bg-white p-3 shadow-sm">
                   <div className="rounded-xl">
                     <ScreenCanvasRenderer
+                      key={activeCustomStage?.uid ?? activeScreenId}
                       config={{
                         ...activeCanvasConfig,
                         frameStyle: activeCanvasConfig.frameStyle ?? globalStyle.frameStyle,
@@ -1149,6 +1163,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                           activeCanvasConfig.danmakuPosition ??
                           globalStyle.danmakuPosition ??
                           (globalStyle.danmakuMode === 'fullscreen' ? 'fullscreen' : 'bottom'),
+                        ...visual.preview,
                       }}
                       stage={activeCustomStage ? null : activeScreen.role === 'main' ? previewSeqStage : null}
                       interactive
@@ -1231,16 +1246,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         }`}
                       >
                         <SlideThumbnail
-                          config={{
-                            ...sc.config,
-                            frameStyle: sc.config.frameStyle ?? globalStyle.frameStyle,
-                            cardStyle: sc.config.cardStyle ?? globalStyle.cardStyle,
-                            customBgColor: sc.config.customBgColor ?? globalStyle.customBgColor,
-                            customBgImage: sc.config.customBgImage ?? globalStyle.customBgImage,
-                            bgBrightness: sc.config.bgBrightness ?? globalStyle.bgBrightness ?? 100,
-                            bgShadowMode: sc.config.bgShadowMode ?? globalStyle.bgShadowMode,
-                            bgShadowOpacity: sc.config.bgShadowOpacity ?? globalStyle.bgShadowOpacity,
-                          }}
+                          config={sc.config}
+                          globalStyle={globalStyle}
                           stage={sc.role === 'main' ? previewSeqStage : null}
                         />
 
@@ -1730,21 +1737,12 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
               const effectiveThemeId = activeCustomStage
                 ? activeCanvasConfig.themeId
                 : globalStyle.themeId;
-              const effectiveBgColor = activeCustomStage
-                ? activeCanvasConfig.customBgColor
-                : globalStyle.customBgColor;
-              const effectiveBgImage = activeCustomStage
-                ? activeCanvasConfig.customBgImage
-                : globalStyle.customBgImage;
-              const effectiveBgBrightness = activeCustomStage
-                ? (activeCanvasConfig.bgBrightness ?? 100)
-                : (globalStyle.bgBrightness ?? 100);
-              const effectiveShadowMode: BgShadowMode = activeCustomStage
-                ? (activeCanvasConfig.bgShadowMode ?? (effectiveBgImage ? 'full' : 'none'))
-                : (globalStyle.bgShadowMode ?? (effectiveBgImage ? 'full' : 'none'));
-              const effectiveShadowOpacity = activeCustomStage
-                ? (activeCanvasConfig.bgShadowOpacity ?? 45)
-                : (globalStyle.bgShadowOpacity ?? 45);
+              const style = { ...(activeCustomStage ? activeCanvasConfig : globalStyle), ...visual.preview };
+              const effectiveBgColor = style.customBgColor;
+              const effectiveBgImage = style.customBgImage;
+              const effectiveBgBrightness = style.bgBrightness ?? 100;
+              const effectiveShadowMode: BgShadowMode = style.bgShadowMode ?? (effectiveBgImage ? 'full' : 'none');
+              const effectiveShadowOpacity = style.bgShadowOpacity ?? 45;
               const currentAspect: AspectMode =
                 activeCustomStage
                   ? activeCanvasConfig.aspect
@@ -2176,8 +2174,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                           <input
                             type="color"
                             value={effectiveBgColor || '#221445'}
+                            onBlur={visual.finish}
                             onChange={(e) =>
-                              applyGlobalStylePatch({
+                              visual.change({
                                 customBgColor: e.target.value,
                                 customBgImage: undefined,
                               })
@@ -2236,8 +2235,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                           max={150}
                           step={5}
                           value={effectiveBgBrightness}
+                          {...visual.rangeEvents}
                           onChange={(e) =>
-                            applyGlobalStylePatch({ bgBrightness: Number(e.target.value) })
+                            visual.change({ bgBrightness: Number(e.target.value) })
                           }
                           aria-label="背景亮度"
                           className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-violet-200 accent-[#3F2E72]"
@@ -2302,8 +2302,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         step={5}
                         disabled={effectiveShadowMode === 'none'}
                         value={effectiveShadowOpacity}
+                        {...visual.rangeEvents}
                         onChange={(e) =>
-                          applyGlobalStylePatch({ bgShadowOpacity: Number(e.target.value) })
+                          visual.change({ bgShadowOpacity: Number(e.target.value) })
                         }
                         aria-label="阴影浓度"
                         className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-violet-200 accent-[#3F2E72] disabled:cursor-not-allowed"

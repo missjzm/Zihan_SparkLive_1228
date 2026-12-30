@@ -33,10 +33,8 @@ import {
 } from '../../types/studio';
 import { drawWinners, errorText } from '../../services/apiClient';
 import { cryptoRandomInt } from '../../utils/fairRandom';
-import {
-  broadcastScreenSync,
-  openIndependentScreenWindow,
-} from '../../utils/screenSync';
+import { openIndependentScreenWindow } from '../../utils/screenSync';
+import { useRollControl } from '../../games/liveClocks';
 import { resolveStageRounds } from '../../games/registry';
 import {
   RollingLotteryConsoleBar,
@@ -49,7 +47,8 @@ import {
   generateFairGuessBatch,
   resolveGuessWinnerCount,
 } from '../../games/numberGuessPlugin';
-import { ScreenCanvasRenderer } from './ScreenCanvasRenderer';
+import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
+import { LiveDanmakuControlPanel } from './LiveDanmakuControlPanel';
 import { HelpHint } from './HelpHint';
 
 interface LiveConsoleWorkspaceProps {
@@ -59,7 +58,8 @@ interface LiveConsoleWorkspaceProps {
   onToggleStageEnabled: (uid: string, enabled: boolean) => void;
   onUpdateLiveState: (
     updater: (prev: ProjectLiveRuntimeState) => ProjectLiveRuntimeState,
-    drawnAt?: number
+    drawnAt?: number,
+    revision?: string
   ) => void;
   onUpdateStageRounds?: (uid: string, nextRounds: RollLotteryRoundConfig[]) => void;
   onOpenProjection?: (seqIdx: number) => void;
@@ -85,7 +85,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const [confirmRedrawOpen, setConfirmRedrawOpen] = useState(false);
   const drawing = React.useRef(false);
   const [isRolling, setIsRolling] = useState(false);
-  const [rollTick, setRollTick] = useState(0);
+  const [confirmingRoll, setConfirmingRoll] = useState(false);
 
   const safeSeqIdx = Math.max(
     0,
@@ -156,40 +156,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         ? 40
         : 75;
 
-  // End a projected animation when leaving the console or changing stages.
-  useEffect(() => {
-    if (!isCurrentRolling || !isRolling) return;
-    return () => {
-      void broadcastScreenSync({
-        type: 'ROLLING_FRAME',
-        payload: { projectId: project.id, stageUid: activeStageUid, roundId: currentRoundId,
-                   isRolling: false, rollTick: 0 },
-      });
-    };
-  }, [project.id, activeStageUid, currentRoundId, isCurrentRolling, isRolling]);
-
-  // Broadcast live rolling frames to external HDMI / LED projection windows
-  useEffect(() => {
-    if (!activeStageUid || !isCurrentRolling || !isRolling) return;
-    void broadcastScreenSync({
-      type: 'ROLLING_FRAME',
-      payload: {
-        projectId: project.id,
-        stageUid: activeStageUid,
-        roundId: currentRoundId,
-        isRolling,
-        rollTick,
-      },
-    });
-  }, [project.id, activeStageUid, isCurrentRolling, currentRoundId, isRolling, rollTick]);
-
-  useEffect(() => {
-    if (!isRolling) return;
-    const iv = window.setInterval(() => {
-      setRollTick((t) => t + 1);
-    }, shuffleIntervalMs);
-    return () => window.clearInterval(iv);
-  }, [isRolling, shuffleIntervalMs]);
+  const rollFrame = useRollControl({
+    projectId: project.id, stageUid: isCurrentRolling ? activeStageUid : '',
+    roundId: currentRoundId, isRolling, intervalMs: shuffleIntervalMs,
+  });
 
   const handleStartRoll = () => {
     if (!activeStageUid || drawing.current || eligiblePool.length === 0) return;
@@ -200,6 +170,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const handleConfirmLockRoll = async () => {
     if (!isRolling || drawing.current || !activeStageUid || !currentRound) return;
     drawing.current = true;
+    setConfirmingRoll(true);
     try {
       await flush();
       const result = await drawWinners(
@@ -214,11 +185,12 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
             [currentRound.id]: result.winners,
           },
         },
-      }), result.drawnAt);
+      }), result.drawnAt, result.revision);
     } catch (err) {
       window.alert(`未能确认抽奖结果：${errorText(err)}。请先核对服务端开奖记录，再决定是否重抽。`);
     } finally {
       drawing.current = false;
+      setConfirmingRoll(false);
       setIsRolling(false);
     }
   };
@@ -242,35 +214,35 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     [liveState.guessStateByStage, activeStageUid, guessTotalSec]
   );
 
-  // 1s Countdown Timer during collecting phase
+  // A deadline survives refresh and background-tab throttling. Migrate pre-deadline rounds once.
   useEffect(() => {
-    if (!isCurrentNumberGuess || !activeStageUid || currentGuessState.phase !== 'collecting') {
+    if (!isCurrentNumberGuess || currentGuessState.phase !== 'collecting') return;
+    const deadline = currentGuessState.endsAt;
+    if (deadline === undefined) {
+      onUpdateLiveState((prev) => ({
+        ...prev,
+        guessStateByStage: {
+          ...prev.guessStateByStage,
+          [activeStageUid]: { ...currentGuessState, endsAt: Date.now() + currentGuessState.remainingSec * 1000 },
+        },
+      }));
       return;
     }
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       onUpdateLiveState((prev) => {
         const cur = prev.guessStateByStage[activeStageUid];
-        if (!cur || cur.phase !== 'collecting') return prev;
-        if (cur.remainingSec <= 1) {
-          return {
-            ...prev,
-            guessStateByStage: {
-              ...prev.guessStateByStage,
-              [activeStageUid]: { ...cur, remainingSec: 0, phase: 'closed' },
-            },
-          };
-        }
+        if (cur?.phase !== 'collecting' || cur.endsAt !== deadline) return prev;
         return {
           ...prev,
           guessStateByStage: {
             ...prev.guessStateByStage,
-            [activeStageUid]: { ...cur, remainingSec: cur.remainingSec - 1 },
+            [activeStageUid]: { ...cur, phase: 'closed', remainingSec: 0 },
           },
         };
       });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isCurrentNumberGuess, activeStageUid, currentGuessState.phase, onUpdateLiveState]);
+    }, Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [isCurrentNumberGuess, activeStageUid, currentGuessState.phase, currentGuessState.endsAt, onUpdateLiveState]);
 
   // Every 3 seconds during collecting phase: receive new guesses & refresh gap bar chart
   useEffect(() => {
@@ -280,7 +252,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     const poll = window.setInterval(() => {
       onUpdateLiveState((prev) => {
         const cur = prev.guessStateByStage[activeStageUid];
-        if (!cur || cur.phase !== 'collecting') return prev;
+        if (cur?.phase !== 'collecting' || !cur.endsAt || Date.now() >= cur.endsAt) return prev;
         const batchSize = 2 + cryptoRandomInt(4);
         const batch = generateFairGuessBatch(
           project.roster,
@@ -324,6 +296,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         ...prev.guessStateByStage,
         [activeStageUid]: {
           phase: 'collecting',
+          endsAt: Date.now() + guessTotalSec * 1000,
           remainingSec: guessTotalSec,
           submissions: initialBatch,
           revealedWinners: undefined,
@@ -504,7 +477,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         roster={project.roster}
         currentRound={currentRound}
         isRolling={isRolling}
-        rollTick={rollTick}
+        frame={rollFrame}
         eligiblePool={eligiblePool}
         lockedWinners={currentRoundWinners}
       />
@@ -517,9 +490,11 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
       />
     ) : undefined;
 
+  const danmakuVisible = liveState.danmakuVisible ?? Boolean(resolvedCanvasConfig?.danmakuEnabled);
   const activeContCount = continuousStages.filter((s) => s.enabled).length;
 
   return (
+    <LiveDanmakuProvider projectId={project.id} moderator>
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#EAE5FA] via-[#F2EFFC] to-[#FBF2EC] text-slate-900">
       {/* Compact Single-Row Live Control Strip */}
       <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto border-b border-violet-200/90 bg-white/95 px-6 py-2.5 whitespace-nowrap">
@@ -691,8 +666,9 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
               {resolvedCanvasConfig && (
                 <div className="relative rounded-xl">
-                  <ScreenCanvasRenderer
-                    config={resolvedCanvasConfig}
+                  <LiveDanmakuCanvas
+                    projectId={project.id}
+                    config={{ ...resolvedCanvasConfig, danmakuEnabled: danmakuVisible }}
                     stage={isCurrentCustom ? null : currentSeqStage}
                     interactive={false}
                     liveStageContent={liveStageContent}
@@ -725,7 +701,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                       type="button"
                       disabled={
                         isCurrentRolling
-                          ? !isRolling
+                          ? !isRolling || confirmingRoll
                           : isCurrentNumberGuess
                             ? currentGuessState.phase !== 'collecting' &&
                               currentGuessState.phase !== 'closed'
@@ -777,6 +753,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                 currentRound={currentRound}
                 stageWinnersMap={stageWinnersMap}
                 isRolling={isRolling}
+                confirmingRoll={confirmingRoll}
                 eligibleCount={eligiblePool.length}
                 canGoNextRound={canGoNext}
                 canAdvanceNextStage={safeSeqIdx < sequentialStages.length - 1}
@@ -840,6 +817,8 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
         {/* RIGHT: Multi-Screen Window Launcher + Continuous Switches + Broadcast */}
         <aside className="flex min-h-0 w-full shrink-0 flex-col space-y-4 overflow-y-auto border-t border-violet-200/90 bg-[#F7F5FE] p-4 lg:w-[340px] lg:border-t-0 lg:border-l">
+          <LiveDanmakuControlPanel projectId={project.id} visible={danmakuVisible}
+            onToggle={() => onUpdateLiveState((prev) => ({ ...prev, danmakuVisible: !danmakuVisible }))} />
           {/* Independent Sub-Screen Windows */}
           {subScreens.length > 0 && (
             <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
@@ -1074,5 +1053,6 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         </div>
       )}
     </div>
+    </LiveDanmakuProvider>
   );
 };
