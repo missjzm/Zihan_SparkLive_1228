@@ -86,7 +86,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
   onUpdateMeetingDate,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
-  const [tagFilter, setTagFilter] = useState<string>('all');
+  const [selectedTag, setTagFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
 
   // Rule 9: Fixed independent floating popovers (never clip or affect trigger button layout)
@@ -163,6 +163,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
     projects.forEach((p) => (p.tags ?? []).forEach((t) => set.add(t)));
     return Array.from(set);
   }, [projects]);
+  const tagFilter = allTags.includes(selectedTag) ? selectedTag : 'all';
 
   /** Creation-time sequence numbers (oldest = 01, stays stable even when filtered) */
   const creationOrderMap = useMemo(() => {

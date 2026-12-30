@@ -21,11 +21,14 @@ import {
   getProjectAllLiveWinners,
   getUnifiedLotteryPool,
   isCustomPageStage,
+  isHorseRaceStage,
   isNumberGuessStage,
   isRollingLotteryStage,
   resolveScreenCanvasConfig,
 } from '../../types/studio';
 import { drawWinners, errorText } from '../../services/apiClient';
+import { useConsoleRace } from '../../services/useRace';
+import { HorseRaceConsoleBar, HorseRaceStageView, RaceClock } from '../../games/horseRacePlugin';
 import { useConsoleGuess } from '../../services/useConsoleGuess';
 import { openIndependentScreenWindow } from '../../utils/screenSync';
 import { useRollControl } from '../../games/liveClocks';
@@ -91,17 +94,18 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const isCurrentCustom = Boolean(
     currentSeqStage && isCustomPageStage(currentSeqStage) && currentSeqStage.customScreen
   );
+  const isCurrentRace = Boolean(currentSeqStage?.enabled && !isCurrentCustom && isHorseRaceStage(currentSeqStage));
   const isCurrentRolling = Boolean(
-    currentSeqStage && !isCurrentCustom && isRollingLotteryStage(currentSeqStage)
+    currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isRollingLotteryStage(currentSeqStage)
   );
   const isCurrentNumberGuess = Boolean(
-    currentSeqStage?.enabled && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
+    currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isNumberGuessStage(currentSeqStage)
   );
 
   // Stop transient rolling animation if operator switches active stage
   useEffect(() => {
     setIsRolling(false);
-  }, [activeStageUid]);
+  }, [activeStageUid, isCurrentRolling]);
 
   // ==================== 1. Rolling Lottery Persistent Engine ====================
   const currentRounds = useMemo<RollLotteryRoundConfig[]>(
@@ -150,13 +154,13 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   });
 
   const handleStartRoll = () => {
-    if (!activeStageUid || drawing.current || eligiblePool.length === 0) return;
+    if (!isCurrentRolling || !activeStageUid || drawing.current || eligiblePool.length === 0) return;
     // Keep the previous result until a redraw is committed.
     setIsRolling(true);
   };
 
   const handleConfirmLockRoll = async () => {
-    if (!isRolling || drawing.current || !activeStageUid || !currentRound) return;
+    if (!isCurrentRolling || !isRolling || drawing.current || !activeStageUid || !currentRound) return;
     drawing.current = true;
     setConfirmingRoll(true);
     try {
@@ -183,6 +187,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     }
   };
 
+  const race = useConsoleRace(project.id, isCurrentRace ? activeStageUid : '', flush, onUpdateLiveState);
   const guess = useConsoleGuess(project.id, isCurrentNumberGuess ? activeStageUid : '', flush, onUpdateLiveState);
   const handleStartGuess = () => void guess.run('start');
   const handleCloseGuess = () => void guess.run('close');
@@ -244,8 +249,8 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
   const handleResetCurrentStage = () => {
     if (!activeStageUid) return;
-    if (isCurrentNumberGuess) {
-      void guess.run('reset');
+    if (isCurrentRace || isCurrentNumberGuess) {
+      void (isCurrentRace ? race : guess).run('reset');
       setConfirmResetOpen(false);
       return;
     }
@@ -294,6 +299,9 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         eligiblePool={eligiblePool}
         lockedWinners={currentRoundWinners}
       />
+    ) : isCurrentRace ? (
+      race.snapshot ? <HorseRaceStageView key={activeStageUid} snapshot={race.snapshot}
+        overtake={race.overtake} /> : <span>同步赛道中…</span>
     ) : isCurrentNumberGuess && currentSeqStage ? (
       guess.snapshot ? (
         <NumberGuessStageView key={activeStageUid} snapshot={guess.snapshot}
@@ -483,7 +491,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                     stage={isCurrentCustom ? null : currentSeqStage}
                     interactive={false}
                     liveStageContent={liveStageContent}
-                    liveClock={guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
+                    liveClock={race.snapshot ? <RaceClock snapshot={race.snapshot} /> : guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
                     liveWinners={liveWinnersForCanvas}
                   />
 
@@ -546,6 +554,14 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
             </div>
 
             {/* Modular Game Plugin Operator Bars */}
+            {isCurrentRace && race.error && (
+              <button className="text-sm text-rose-700" onClick={race.reload}>{race.error} · 重新同步</button>
+            )}
+            {isCurrentRace && race.snapshot && (
+              <HorseRaceConsoleBar snapshot={race.snapshot} busy={race.busy} ended={project.status === 'ended'}
+                canAdvance={canGoNext} onNext={markCompleteAndNext} onReset={() => setConfirmResetOpen(true)}
+                onStart={() => void race.run('start')} onFinish={() => void race.run('finish')} />
+            )}
             {isCurrentNumberGuess && guess.error && (
               <button className="text-sm text-rose-700" onClick={guess.reload}>{guess.error} · 重新同步</button>
             )}
@@ -650,10 +666,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="text-[15px] font-bold text-slate-900">
-                  {isCurrentNumberGuess ? '确认重置本轮竞猜？' : '确认重置全部轮次？'}
+                  {isCurrentRace ? '确认重置赛道？' : isCurrentNumberGuess ? '确认重置本轮竞猜？' : '确认重置全部轮次？'}
                 </h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                  {isCurrentNumberGuess
+                  {isCurrentRace ? '本轮赛马成绩与获奖名单将被清空，重置后不可恢复。' : isCurrentNumberGuess
                     ? `此操作将清空「${currentSeqStage?.name ?? '数字竞猜抽奖'}」已收到的全部答卷与开奖结果，重置后不可恢复。`
                     : `此操作将清空「${currentSeqStage?.name ?? '当前环节'}」所有已完成轮次的开奖记录，重置后不可恢复。`}
                 </p>

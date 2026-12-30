@@ -1,3 +1,4 @@
+import { ParticipantRacePanel } from './ParticipantRacePanel';
 import { ParticipantGuessPanel } from './ParticipantGuessPanel';
 import React, { useState } from 'react';
 import {
@@ -107,7 +108,7 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
         </div>
 
         {/* Body */}
-        <div className={joinedInfo && project.hasNumberGuess ? "p-3" : "p-6"}>
+        <div className={joinedInfo && (project.hasNumberGuess || project.hasHorseRace) ? "p-3" : "p-6"}>
           {joinedInfo ? (
             <div className="space-y-4 text-center">
               <div className="flex items-center justify-center gap-2">
@@ -127,15 +128,8 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
                 }}>
                 重新核验 / 切换身份
               </button>
-              {project.status === 'ended' ? <p>本场活动已结束</p> : project.hasNumberGuess ? (
-                <ParticipantGuessPanel key={joinedInfo.participantId} projectId={projectId} identity={joinedInfo}
-                  danmakuEnabled={project.danmakuEnabled} audit={project.danmakuAuditMode} />
-              ) : project.danmakuEnabled ? (
-                <ParticipantDanmakuPanel projectId={projectId} identity={joinedInfo} audit={project.danmakuAuditMode} />
-              ) : (
-                <p className="text-[13px] text-slate-500">
-                  {joinedInfo.joinedDate} · 共 {project.stageCount} 个环节，请留意现场主屏幕提示。
-                </p>
+              {project.status === 'ended' ? <p>本场活动已结束</p> : (
+                <InteractionTabs key={joinedInfo.participantId} project={project} identity={joinedInfo} />
               )}
             </div>
           ) : project.status === 'ended' ? (
@@ -260,3 +254,33 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
     </div>
   );
 };
+
+type Tab = 'race' | 'guess' | 'wall';
+function InteractionTabs({ project, identity }: { project: Awaited<ReturnType<typeof getJoinInfo>>; identity: Joined }) {
+  const tabs: { id: Tab; text: string }[] = [];
+  if (project.hasHorseRace) tabs.push({ id: 'race', text: '🏇 疯狂赛马' });
+  if (project.hasNumberGuess) tabs.push({ id: 'guess', text: '🎯 数字竞猜' });
+  if (project.danmakuEnabled) tabs.push({ id: 'wall', text: '💬 现场弹幕' });
+  const [selected, choose] = useState<Tab>();
+  if (!tabs.length) return <p className="text-sm text-slate-500">
+    {identity.joinedDate} · 共 {project.stageCount} 个环节，请留意现场主屏幕提示。
+  </p>;
+  const active = [selected, project.activeGame, 'wall'].find(id => tabs.some(tab => tab.id === id)) ?? tabs[0].id;
+  const props = { projectId: project.id, identity };
+  return (
+    <div className="space-y-3">
+      {tabs.length > 1 && <nav className="flex rounded-2xl bg-violet-100/80 p-1 text-violet-900">
+        {tabs.map(tab => <button key={tab.id} aria-pressed={active === tab.id} onClick={() => choose(tab.id)}
+          className={`flex-1 whitespace-nowrap rounded-xl py-2.5 text-xs font-bold transition ${active === tab.id ? 'bg-white shadow-sm' : ''}`}>
+          {tab.text}
+          {project.activeGame === tab.id && <i className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+        </button>)}
+      </nav>}
+      {project.hasHorseRace && <div hidden={active !== 'race'}><ParticipantRacePanel {...props} visible={active === 'race'} /></div>}
+      {project.hasNumberGuess && <div hidden={active !== 'guess'}><ParticipantGuessPanel {...props} /></div>}
+      {project.danmakuEnabled && <div hidden={active !== 'wall'}>
+        <ParticipantDanmakuPanel {...props} audit={project.danmakuAuditMode} />
+      </div>}
+    </div>
+  );
+}

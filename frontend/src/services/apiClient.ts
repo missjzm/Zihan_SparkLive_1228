@@ -1,5 +1,5 @@
 import type { GeneratedEventPlan, StructuredAiInput } from '../data/aiPlanner';
-import type { GuessPhase, GuessStageRuntimeState, GuessSubmissionRecord, DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
+import type { RaceEntry, RaceStageRuntimeState, GuessPhase, GuessStageRuntimeState, GuessSubmissionRecord, DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
 
 type Env = { VITE_API_BASE_URL?: string; BASE_URL?: string };
 const env = (import.meta as ImportMeta & { env: Env }).env;
@@ -83,6 +83,8 @@ interface JoinInfo extends Pick<StudioProjectState, 'id' | 'title' | 'status'> {
   authLabel: string;
   danmakuEnabled: boolean;
   hasNumberGuess: boolean;
+  hasHorseRace: boolean;
+  activeGame: 'race' | 'guess' | null;
   danmakuAuditMode: DanmakuAuditMode;
 }
 
@@ -190,6 +192,7 @@ export type GuessFeedItem = Pick<DanmakuMessage,
   'id' | 'senderName' | 'avatarText' | 'avatarColor' | 'createdAt'>;
 
 export interface GuessSnapshot {
+  serverNow?: number;
   hasStage: true;
   updatedAt: number;
   isCurrentStage: boolean;
@@ -233,3 +236,47 @@ export const submitGuess = (id: string, uid: string, senderId: string, identity:
     { senderId, senderName: identity.displayName, avatarText: Array.from(identity.displayName)[0],
       avatarColor: identity.avatarColor, value },
   );
+
+export interface RaceBoard {
+  leaderboard: RaceEntry[];
+  totalRacers: number;
+  totalShakes: number;
+  leaderName: string;
+}
+
+export interface RacePersonal {
+  myEntry: RaceEntry | null;
+  myRank: number | null;
+  gapToFirst: number | null;
+}
+
+export interface RaceSnapshot extends RaceStageRuntimeState, RaceBoard, RacePersonal {
+  hasStage: true;
+  stageUid: string;
+  stageName: string;
+  isCurrentStage: boolean;
+  updatedAt: number;
+  serverNow: number;
+}
+
+export type RaceAction = 'start' | 'finish' | 'reset';
+const racePath = (id: string, uid: string) => projectPath(id) + '/race/' + encodeURIComponent(uid);
+export const getRace = (id: string, uid: string | null, sender = '') =>
+  json<RaceSnapshot | { hasStage: false }>(racePath(id, uid ?? 'active') + '?sender_id=' + encodeURIComponent(sender));
+
+export async function controlRace(id: string, uid: string, action: RaceAction) {
+  const response = await request(racePath(id, uid) + '/' + action, {
+    method: 'POST', headers: { 'X-Source-Id': sourceId },
+  });
+  const data: { updatedAt: number; raceState: RaceStageRuntimeState; snapshot: RaceSnapshot } = await response.json();
+  return { ...data, revision: response.headers.get('X-Workspace-Revision')! };
+}
+
+export function sendShakes(id: string, uid: string, identity: Joined, delta: number, goAt: number, expectedScore: number) {
+  return json<RacePersonal & { acceptedDelta: number; serverNow: number; goAt: number }>(
+    racePath(id, uid) + '/shake', {
+      senderId: identity.participantId, senderName: identity.displayName,
+      avatarText: Array.from(identity.displayName)[0], avatarColor: identity.avatarColor, delta, goAt, expectedScore,
+    },
+  );
+}

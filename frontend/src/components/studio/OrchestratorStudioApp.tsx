@@ -59,6 +59,7 @@ import {
   createSubScreenConfig,
   duplicateStudioProject,
   isCustomPageStage,
+  isHorseRaceStage,
   isNumberGuessStage,
   isPrizeEligibleStage,
 } from '../../types/studio';
@@ -458,6 +459,9 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
       return '独立自定义画布 · 自由图文排版';
     }
 
+    if (isHorseRaceStage(st)) {
+      return `发令倒数 3 秒 · 竞速 ${settings?.countdownSec ?? 30} 秒 · 取前 ${st.quota} 名`;
+    }
     if (isNumberGuessStage(st)) {
       const target = settings?.guessTargetNumber || '618';
       const sec = settings?.countdownSec ?? 30;
@@ -496,7 +500,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
         ? '允许重复'
         : settings?.repeatWinPolicy === 'exclude'
           ? '不计全局'
-          : project.noRepeat
+          : (project.globalNoRepeat ?? project.noRepeat)
             ? '防重'
             : '';
 
@@ -800,6 +804,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
   };
 
   const statusMeta = PROJECT_STATUS_META[project.status];
+  const noRepeat = project.globalNoRepeat ?? project.noRepeat;
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-gradient-to-br from-[#EAE5FA] via-[#F2EFFC] to-[#FBF2EC] text-slate-900">
@@ -809,7 +814,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
           Right: Prominent 发布活动 */}
       <header className="relative z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-violet-900/20 bg-gradient-to-r from-[#342660] via-[#3F2E72] to-[#4A3378] px-5 text-white shadow-sm">
         {/* Left Zone: Enlarged Brand (星燃现场 | 活动编排器) */}
-        <div className="flex shrink-0 items-center gap-3 select-none">
+        <div className="hidden shrink-0 items-center gap-3 select-none xl:flex">
           <BrandLogo size="lg" showText={false} />
           <div className="flex items-center gap-2.5 whitespace-nowrap">
             <span className="text-[19px] font-bold tracking-wide text-white leading-none">
@@ -846,11 +851,11 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
           </button>
 
           {/* Grouped Container: 正在编辑 + 1-5 Step Tabs */}
-          <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-black/22 px-1.5 py-1">
+          <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-white/15 bg-black/22 px-1.5 py-1">
             {/* Current Editing Activity Indicator */}
             <div
               title={`当前正在编辑：${project.title}（${statusMeta.label}）`}
-              className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-white/8 px-2.5 py-1 whitespace-nowrap lg:flex"
+              className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-white/8 px-2.5 py-1 whitespace-nowrap 2xl:flex"
             >
               <span className="shrink-0 text-[13px] font-medium text-violet-200/80">正在编辑</span>
               <ScrollingActivityTitle text={project.title} />
@@ -865,7 +870,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
             <span className="hidden h-5 w-px shrink-0 bg-white/18 lg:block" />
 
             {/* Workspace Tabs: 1-5 Uniform Bordered Step Buttons */}
-            <nav className="flex shrink-0 items-center gap-1 text-[13px]">
+            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto text-[13px]">
               {(
                 [
                   { id: 'roster', step: 1, label: '人员管理' },
@@ -1401,18 +1406,21 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
                           type="button"
                           role="switch"
                           disabled={isStep12Locked}
-                          aria-checked={project.noRepeat}
+                          aria-checked={noRepeat}
                           onClick={() => {
                             if (isStep12Locked) return;
-                            updateCurrentProject((prev) => ({ ...prev, noRepeat: !prev.noRepeat }));
+                            updateCurrentProject((prev) => ({
+                              ...prev, noRepeat: !noRepeat,
+                              ...(prev.globalNoRepeat === undefined ? {} : { globalNoRepeat: !noRepeat }),
+                            }));
                           }}
                           className={`relative h-5 w-9 rounded-full transition-colors disabled:cursor-not-allowed ${
-                            project.noRepeat ? 'bg-[#4B3688]' : 'bg-slate-300'
+                            noRepeat ? 'bg-[#4B3688]' : 'bg-slate-300'
                           } ${isStep12Locked ? '' : 'cursor-pointer'}`}
                         >
                           <span
                             className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-                              project.noRepeat ? 'translate-x-4' : 'translate-x-0'
+                              noRepeat ? 'translate-x-4' : 'translate-x-0'
                             }`}
                           />
                         </button>
@@ -2301,7 +2309,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
             allStages={project.stages}
             prizePool={project.prizePool}
             roster={project.roster}
-            globalNoRepeat={project.noRepeat}
+            globalNoRepeat={noRepeat}
             onUpdateStage={updateStage}
             onOpenPrizePool={() => setPrizePoolOpen(true)}
             onOpenScreenEditor={(uid) => {

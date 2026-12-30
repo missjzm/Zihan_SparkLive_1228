@@ -24,6 +24,7 @@ import {
   StageUnifiedSettings,
   StudioStage,
   createDefaultStageSettings,
+  isHorseRaceStage,
   isNumberGuessStage,
   isPrizeEligibleStage,
   isRollingLotteryStage,
@@ -528,7 +529,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           {/* ==================== TAB 2: 玩法和奖品设计（通用抽奖轮次 + 各玩法专属设置） ==================== */}
           {activeTab === 'gameplay' && (
             <>
-              {/* 通用抽奖轮次：每轮独立选择中奖人数 + 奖品名称 + 奖品图片 */}
+              {!isHorseRaceStage(stage) && (
               <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
                 <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
@@ -681,9 +682,30 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </div>)}
 
-              {isRollingLottery ? (
+              {isHorseRaceStage(stage) ? (
+                <section className="space-y-4 rounded-xl bg-white p-4 text-sm text-violet-950">
+                  <h3 className="font-bold">🏇 疯狂摇一摇赛马</h3>
+                  <label className="flex justify-between">比赛时长（秒）
+                    <input type="number" min={1} max={600} className="w-24 rounded border px-2"
+                      value={settings.countdownSec} onChange={e => updateSettings({
+                        countdownSec: Math.min(600, Math.max(1, Math.floor(+e.target.value))),
+                      })} />
+                  </label>
+                  <label className="flex justify-between">获奖人数
+                    <input type="number" min={1} className="w-24 rounded border px-2"
+                      value={stage.quota} onChange={e => onUpdateStage(stage.uid, {
+                        quota: Math.max(1, Math.floor(+e.target.value)),
+                      })} />
+                  </label>
+                  <label className="flex justify-between">奖品名称
+                    <input className="w-40 rounded border px-2" value={stage.prizeLevel}
+                      onChange={e => onUpdateStage(stage.uid, { prizeLevel: e.target.value })} />
+                  </label>
+                  <p>发令倒数 3 秒。摇动手机或连点加速，次数相同的选手先达到该成绩者优先。</p>
+                </section>
+              ) : isRollingLottery ? (
                 <>
                   {/* 滚动速度 */}
                   <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">

@@ -7,8 +7,8 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.config import Settings
-from backend.app.main import create_app
+from app.config import Settings
+from app.main import create_app
 
 REV = "X-Workspace-Revision"
 SOURCE = {"X-Source-Id": "console"}
@@ -83,7 +83,7 @@ def test_validation_and_rate(client):
     for content in (" " * 10, "啊" * 81):
         assert client.post(path, json={"content": content}).status_code == 400
     body = {"content": "好" * 80, "senderId": "a"}
-    with patch("backend.app.services.danmaku_service.monotonic", side_effect=[1, 2.99, 2.99, 3]):
+    with patch("app.services.danmaku_service.monotonic", side_effect=[1, 2.99, 2.99, 3]):
         assert client.post(path, json=body).status_code == 201
         res = client.post(path, json=body)
         assert res.status_code == 429 and "2 秒" in res.json()["detail"]
@@ -199,7 +199,7 @@ def test_large_history_and_config_refresh(client):
 def test_stream_danmaku_reconnect_and_cleanup():
     import asyncio
     import json
-    from backend.app.services.realtime_hub import RealtimeHub
+    from app.services.realtime_hub import RealtimeHub
 
     async def verify():
         hub = RealtimeHub()

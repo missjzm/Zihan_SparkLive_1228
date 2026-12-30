@@ -4,48 +4,16 @@ import { Clock3, Gift, LockKeyhole, Volume2, VolumeX } from 'lucide-react';
 import { formatGuessClock, useRemainingSeconds } from '../../games/liveClocks';
 import { errorText, type GuessSnapshot, type Joined } from '../../services/apiClient';
 import { useParticipantGuess } from '../../services/useGuess';
-import type { DanmakuAuditMode } from '../../types/studio';
 import { playHeartbeatSubmit, muteGuessSound, unlockGuessSound } from '../../utils/guessSound';
-import { ParticipantDanmakuPanel } from './ParticipantDanmakuPanel';
-
-interface Props {
-  identity: Joined;
-  projectId: string;
-  danmakuEnabled: boolean;
-  audit: DanmakuAuditMode;
-}
-
-export function ParticipantGuessPanel({ projectId, identity, danmakuEnabled, audit }: Props) {
+export function ParticipantGuessPanel({ projectId, identity }: { projectId: string; identity: Joined }) {
   const sender = identity.participantId ?? '';
   const { snapshot, submit, error, reload } = useParticipantGuess(projectId, sender);
-  const [tab, choose] = useState<'guess' | 'wall'>();
-  const collecting = snapshot?.phase === 'collecting' && (snapshot.endsAt ?? 0) > Date.now();
-  const preferGuess = collecting || snapshot?.isCurrentStage;
-  const showGuess = !danmakuEnabled || (tab ?? (preferGuess ? 'guess' : 'wall')) === 'guess';
-  const pill = 'flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold transition ';
-  const active = 'bg-white text-violet-950 shadow-sm';
-  return (
-    <div className="space-y-3">
-      {danmakuEnabled && (
-        <div className="grid grid-cols-2 rounded-2xl bg-violet-100/80 p-1 text-violet-800">
-          <button aria-pressed={showGuess} className={pill + (showGuess ? active : '')} onClick={() => choose('guess')}>
-            🎯 数字竞猜
-            {collecting && <i className="h-2 w-2 animate-pulse rounded-full bg-emerald-500 ring-4 ring-emerald-100" />}
-          </button>
-          <button aria-pressed={!showGuess} className={pill + (!showGuess ? active : '')} onClick={() => choose('wall')}>
-            💬 现场弹幕
-          </button>
-        </div>
-      )}
-      <div hidden={!showGuess}>
-        {error && <button onClick={reload} className="text-sm text-rose-700">{error} · 重试</button>}
-        {!sender ? <p>请重新核验签到身份后参与竞猜</p> : snapshot ? (
-          <Round key={snapshot.stageUid} snapshot={snapshot} identity={identity} submit={submit} />
-        ) : !error && <p>正在同步竞猜环节…</p>}
-      </div>
-      {danmakuEnabled && !showGuess && <ParticipantDanmakuPanel projectId={projectId} identity={identity} audit={audit} />}
-    </div>
-  );
+  if (!sender) return <p>请重新核验签到身份后参与竞猜</p>;
+  return <>
+    {error && <button onClick={reload} className="text-sm text-rose-700">{error} · 重试</button>}
+    {snapshot ? <Round key={snapshot.stageUid} snapshot={snapshot} identity={identity} submit={submit} />
+      : !error && <p>正在同步竞猜环节…</p>}
+  </>;
 }
 
 interface RoundProps {
@@ -55,7 +23,7 @@ interface RoundProps {
 }
 
 function Round({ snapshot: s, identity, submit }: RoundProps) {
-  const [sound, setSound] = useState(true);
+  const [sound, setSound] = useState(false);
   const toggleSound = () => {
     if (sound) muteGuessSound();
     else unlockGuessSound();
@@ -64,10 +32,10 @@ function Round({ snapshot: s, identity, submit }: RoundProps) {
   const [pulse, beat] = useState(0);
   const card = useRef<HTMLElement>(null);
   const seconds = useRemainingSeconds(s);
-  const collecting = s.phase === 'collecting' && seconds > 0;
+  const collecting = s.isCurrentStage && s.phase === 'collecting' && seconds > 0;
   const closed = s.phase === 'closed' || (s.phase === 'collecting' && !seconds);
   const remaining = Math.max(0, s.maxDigitsPerPlayer - s.mySubmissions.length);
-  const status = closed ? '已封盘' : s.phase === 'revealed' ? '已揭晓' : s.phase === 'idle' ? '待开始' : '收卷中';
+  const status = !s.isCurrentStage && s.phase === 'collecting' ? '已切换环节' : closed ? '已封盘' : s.phase === 'revealed' ? '已揭晓' : s.phase === 'idle' ? '待开始' : '收卷中';
   const success = () => {
     beat((n) => n + 1);
     if (sound) playHeartbeatSubmit();
@@ -109,6 +77,7 @@ function Round({ snapshot: s, identity, submit }: RoundProps) {
       <p className="mt-2 text-xs leading-relaxed text-violet-100">
         {s.allowDecimal ? '可填小数' : '仅限整数'} · 每人 {s.maxDigitsPerPlayer} 次 · 越接近目标排名越高
       </p>
+      {!s.isCurrentStage && s.phase === 'collecting' && <p>请等待主持人切回竞猜环节</p>}
       {s.phase === 'idle' && <p className="my-6 text-sm">请等待主持人开启竞猜</p>}
       {collecting && <GuessForm key={s.endsAt} {...{ identity, submit, remaining, sound, success }} snapshot={s} />}
       {closed && <div className="my-5 font-bold text-amber-200">

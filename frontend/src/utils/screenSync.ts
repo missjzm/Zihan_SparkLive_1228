@@ -1,4 +1,4 @@
-import { apiUrl, json, sourceId, type DanmakuMessage, type GuessSnapshot, type GuessFeedItem } from '../services/apiClient';
+import { apiUrl, json, sourceId, type DanmakuMessage, type RaceSnapshot, type RaceBoard, type GuessSnapshot, type GuessFeedItem } from '../services/apiClient';
 
 export interface RollingFrameSyncPayload {
   projectId: string;
@@ -22,7 +22,13 @@ export type GuessEvent = { projectId: string; sourceId?: string | null } & (
       uniquePlayers: number; bars: number[]; submission: GuessFeedItem & { proximity: number } }
 );
 
+export type RaceEvent = { projectId: string; sourceId?: string | null } & (
+  | ({ type: 'RACE_STATE' } & RaceSnapshot)
+  | ({ type: 'RACE_TICK'; stageUid: string; goAt: number; serverNow: number; leadChanged: boolean } & RaceBoard)
+);
+
 export type ScreenSyncMessage =
+  | RaceEvent
   | GuessEvent
   | DanmakuEvent
   | { type: 'PROJECT_UPDATED'; projectId?: string; sourceId?: string; source: string }

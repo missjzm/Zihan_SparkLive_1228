@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 from datetime import date
 from pathlib import Path
+from typing import Optional
 from uuid import uuid4
 
 from ..db import transaction
@@ -24,9 +25,24 @@ def enabled_guess(stage: Payload) -> bool:
     ))
 
 
+def current_stage(project: Payload) -> Optional[Payload]:
+    stages = [s for s in project["stages"] if s.get("runMode") == "sequential"]
+    index = (project.get("liveState") or {}).get("activeSeqIdx", 0)
+    return stages[max(0, min(index, len(stages) - 1))] if stages else None
+
+
+def enabled_race(stage: Payload) -> bool:
+    play = stage.get("play") or ""
+    return bool(stage.get("enabled") and (
+        stage.get("moduleId") == "shake-horse" or "赛马" in (stage.get("name") or "") + play
+        or "摇一摇竞速" in play
+    ))
+
+
 def join_info(project: Payload) -> Payload:
     """Only send information used to render the public join form."""
     enabled, audit = settings(project)
+    active = current_stage(project) or {}
     roster = project["roster"]
     config = roster.get("scanJoinConfig", {})
     mode = join_mode(roster)
@@ -35,6 +51,8 @@ def join_info(project: Payload) -> Payload:
     key = config.get("authFieldKey") or "empNo"
     return {
         "id": project["id"], "title": project["title"], "status": project["status"],
+        "hasHorseRace": any(enabled_race(stage) for stage in project["stages"]),
+        "activeGame": "race" if enabled_race(active) else "guess" if enabled_guess(active) else None,
         "hasNumberGuess": any(enabled_guess(stage) for stage in project["stages"]),
         "danmakuEnabled": enabled, "danmakuAuditMode": audit,
         "joinMode": mode, "totalHeadcount": excel + scanned,

@@ -337,7 +337,30 @@ export interface GuessSubmissionRecord {
 
 export type GuessPhase = 'idle' | 'collecting' | 'closed' | 'revealed';
 
+export interface RaceEntry {
+  senderId: string;
+  senderName: string;
+  avatarText: string;
+  avatarColor: string;
+  horseIdx: number;
+  score: number;
+  rank: number;
+  progressPct: number;
+  speedTier: number;
+}
+
+export interface RaceStageRuntimeState {
+  phase: 'idle' | 'racing' | 'finished';
+  goAt?: number;
+  endsAt?: number;
+  durationSec: number;
+  targetScore: number;
+  winnerCount: number;
+  revealedWinners?: (RaceEntry & { participant: ParticipantRecord })[];
+}
+
 export interface GuessStageRuntimeState {
+  lockedTarget?: number;
   endsAt?: number;
   phase: GuessPhase;
   remainingSec: number;
@@ -352,6 +375,7 @@ export interface ProjectLiveRuntimeState {
   completedUids: string[];
   selectedRoundByStage: Record<string, string>;
   rollingWinnersByStage: Record<string, Record<string, ParticipantRecord[]>>;
+  raceStateByStage?: Record<string, RaceStageRuntimeState>;
   guessStateByStage: Record<string, GuessStageRuntimeState>;
   broadcastHistory: string[];
 }
@@ -368,6 +392,7 @@ export interface StudioProjectState {
   venue: string;
   projectNote: string;
   scaleLabel: string;
+  globalNoRepeat?: boolean;
   noRepeat: boolean;
   globalStyle: GlobalStyleSpec;
   screens: ScreenDisplayUnit[];
@@ -625,7 +650,7 @@ export const ACTIVITY_LIBRARY: ActivityModule[] = [
     play: '摇一摇竞速',
     category: '竞技游戏',
     runMode: 'sequential',
-    summary: '全员摇手机竞速，实时前十榜',
+    summary: '摇动手机或连点加速，实时前八竞速',
     defaultPrize: '竞速优胜奖',
     defaultQuota: 5,
     defaultDuration: 8,
@@ -1040,6 +1065,7 @@ export function createDefaultProjectLiveState(): ProjectLiveRuntimeState {
     completedUids: [],
     selectedRoundByStage: {},
     rollingWinnersByStage: {},
+    raceStateByStage: {},
     guessStateByStage: {},
     broadcastHistory: ['欢迎莅临本次盛典，请微信扫码完成入场签到。'],
   };
@@ -1053,14 +1079,14 @@ export function createDefaultProjectLiveState(): ProjectLiveRuntimeState {
  * - `'inherit'`: follows `project.noRepeat` across all stages & rounds
  */
 export function getExcludedWinnerIdsForStage(
-  project: Pick<StudioProjectState, 'noRepeat' | 'stages' | 'liveState'>,
+  project: Pick<StudioProjectState, 'noRepeat' | 'globalNoRepeat' | 'stages' | 'liveState'>,
   targetStage: StudioStage,
   currentRoundId?: string
 ): Set<string> {
   const excluded = new Set<string>();
   const targetPolicy = targetStage.settings?.repeatWinPolicy ?? 'inherit';
   if (targetPolicy === 'allow') return excluded;
-  if (!project.noRepeat) return excluded;
+  if (!(project.globalNoRepeat ?? project.noRepeat)) return excluded;
 
   const live = project.liveState;
   if (!live) return excluded;
@@ -1084,6 +1110,10 @@ export function getExcludedWinnerIdsForStage(
 
     // 2. Revealed number-guessing winners
     if (!isSameStage) {
+      const race = live.raceStateByStage?.[st.uid];
+      if (race?.phase === 'finished') {
+        race.revealedWinners?.forEach(({ participant }) => excluded.add(participant.id));
+      }
       const gState = live.guessStateByStage?.[st.uid];
       if (gState?.phase === 'revealed' && Array.isArray(gState.revealedWinners)) {
         for (const sub of gState.revealedWinners) {
@@ -1127,6 +1157,13 @@ export function getProjectAllLiveWinners(
           });
         }
       }
+    }
+
+    const race = live.raceStateByStage?.[st.uid];
+    if (race?.phase === 'finished') {
+      race.revealedWinners?.forEach((w, i) => results.push({
+        name: w.senderName, prize: `${st.prizeLevel || st.name} · 第${i + 1}名`, stageUid: st.uid,
+      }));
     }
 
     // Number guess revealed winners
@@ -1558,6 +1595,10 @@ export function createDefaultStageSettings(
 
 export function isRollingLotteryStage(st: Pick<StudioStage, 'moduleId' | 'play'>): boolean {
   return st.moduleId === 'roll-lottery' || /滚动/.test(st.play);
+}
+
+export function isHorseRaceStage(st: Pick<StudioStage, 'moduleId' | 'play' | 'name'>): boolean {
+  return st.moduleId === 'shake-horse' || /赛马/.test(st.name + st.play) || /摇一摇竞速/.test(st.play);
 }
 
 export function isNumberGuessStage(st: Pick<StudioStage, 'moduleId' | 'play'>): boolean {

@@ -1,3 +1,4 @@
+import { RacePreview } from '../../games/horseRacePlugin';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   QrCode,
@@ -16,6 +17,7 @@ import {
   ScreenWidget,
   StudioStage,
   STUDIO_THEMES,
+  isHorseRaceStage,
   isNumberGuessStage,
 } from '../../types/studio';
 
@@ -95,6 +97,10 @@ function renderStagePlaceholder(
         )}
       </div>
     );
+  }
+
+  if (stage && isHorseRaceStage(stage)) {
+    return <RacePreview name={stage.name} seconds={stage.settings?.countdownSec ?? 30} count={quota} />;
   }
 
   if (stage && isNumberGuessStage(stage)) {
@@ -227,11 +233,11 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
   const [draftValue, setDraftValue] = useState('');
   const theme = STUDIO_THEMES.find((t) => t.id === config.themeId) ?? STUDIO_THEMES[0];
   const isUltrawide = config.aspect === '32:9';
-  const aspectClass = isUltrawide ? 'aspect-[32/11]' : 'aspect-[16/9]';
-  // Fixed logical coordinate space (960x540 for 16:9, 1536x528 for 32:11)
+  const aspectClass = isUltrawide ? 'aspect-[32/9]' : 'aspect-[16/9]';
+  // Fixed logical coordinate space (960x540 for 16:9, 1536x432 for 32:9)
   // Scales 1:1 in studio editor (~880-960px), 2x on 1080p, and 4x on 4K (3840x2160) LED walls.
   const baseWidth = isUltrawide ? 1536 : 960;
-  const baseHeight = isUltrawide ? 528 : 540;
+  const baseHeight = isUltrawide ? 432 : 540;
 
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -407,7 +413,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
 
       case 'stage':
         return (
-          <div className={`h-full w-full overflow-hidden p-4 ${boxClass}`}>
+          <div className={`h-full w-full overflow-hidden ${stage && isHorseRaceStage(stage) ? '' : 'p-4'} ${boxClass}`}>
             {liveStageContent ??
               renderStagePlaceholder(stage, w, (field, value, cls, ph) =>
                 renderEditableText(w, field, value, cls, ph)

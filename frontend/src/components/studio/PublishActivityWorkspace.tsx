@@ -75,24 +75,27 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
 
   const qrMatrix = useMemo(() => buildQrMatrix(accessUrl), [accessUrl]);
 
-  const handleCopyLink = () => {
+  const linkField = useRef<HTMLInputElement>(null);
+  const codeField = useRef<HTMLInputElement>(null);
+  const [copyError, setCopyError] = useState('');
+  const copy = async (field: HTMLInputElement | null, mark: (ok: boolean) => void) => {
+    if (!field) return;
+    mark(false);
+    setCopyError('');
     try {
-      void navigator.clipboard?.writeText(accessUrl);
+      await navigator.clipboard.writeText(field.value);
     } catch {
-      // ignore clipboard errors
+      field.focus();
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch { /* Keep the selection for manual copy. */ }
+      if (!copied) {
+        setCopyError('自动复制失败，请手动复制已选中的内容');
+        return;
+      }
     }
-    setCopiedLink(true);
-    window.setTimeout(() => setCopiedLink(false), 1800);
-  };
-
-  const handleCopyCode = () => {
-    try {
-      void navigator.clipboard?.writeText(eventJoinCode);
-    } catch {
-      // ignore clipboard errors
-    }
-    setCopiedCode(true);
-    window.setTimeout(() => setCopiedCode(false), 1800);
+    mark(true);
+    window.setTimeout(() => mark(false), 1800);
   };
 
   const handleDownloadQr = () => {
@@ -329,6 +332,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
                 <input
                   type="text"
                   readOnly
+                  ref={linkField}
                   value={accessUrl}
                   aria-label="活动访问链接"
                   onFocus={(e) => e.currentTarget.select()}
@@ -339,7 +343,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
               <div className="mt-3.5 flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleCopyLink}
+                  onClick={() => void copy(linkField.current, setCopiedLink)}
                   className="inline-flex h-10 w-[132px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-sky-600 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-sky-700"
                 >
                   {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -358,6 +362,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
               </div>
             </section>
 
+            {copyError && <p role="alert" className="text-sm text-rose-700">{copyError}</p>}
             {/* Event Code Card (shown when joinMode === 'code') */}
             {joinMode === 'code' && (
               <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/50 p-5 shadow-2xs">
@@ -367,14 +372,13 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
                   </span>
                   <div>
                     <div className="text-[13px] font-semibold text-sky-900">专属活动代码</div>
-                    <div className="font-mono text-[22px] font-bold tracking-[0.18em] text-sky-950">
-                      {eventJoinCode}
-                    </div>
+                    <input readOnly ref={codeField} value={eventJoinCode} aria-label="专属活动代码"
+                      className="w-40 font-mono text-[22px] font-bold tracking-[0.18em] text-sky-950" />
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={handleCopyCode}
+                  onClick={() => void copy(codeField.current, setCopiedCode)}
                   className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-sky-600 text-[13px] font-semibold text-white transition hover:bg-sky-700"
                 >
                   {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

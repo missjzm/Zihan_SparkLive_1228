@@ -46,6 +46,9 @@ def excluded_ids(project: Payload, target: Payload, round_id: str) -> set[str]:
         guess = live.get("guessStateByStage", {}).get(uid, {})
         if not same and guess.get("phase") == "revealed":
             excluded.update(w["participant"]["id"] for w in guess.get("revealedWinners", []))
+        race = live.get("raceStateByStage", {}).get(uid, {})
+        if not same and race.get("phase") == "finished":
+            excluded.update(w["participant"]["id"] for w in race.get("revealedWinners", []))
     return excluded
 
 
@@ -86,6 +89,8 @@ def draw(path: Path, pid: str, uid: str, rid: str, body: Draw) -> tuple[DrawResu
         stage = next((s for s in project["stages"] if s["uid"] == uid), None)
         if not stage or (stage["moduleId"] != "roll-lottery" and "滚动" not in stage.get("play", "")):
             raise ServiceError("未找到该滚动抽奖环节", 404)
+        if not stage.get("enabled"):
+            raise ServiceError("该滚动抽奖环节已暂停")
         limit = round_limit(project, stage, rid)
         pool = candidate_pool(project, stage, rid, body)
         shuffle(pool)

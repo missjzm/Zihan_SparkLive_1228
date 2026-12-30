@@ -1,3 +1,6 @@
+import { muteRaceSound, unlockRaceSound } from '../../utils/raceSound';
+import { HorseRaceStageView, RaceClock } from '../../games/horseRacePlugin';
+import { useRace } from '../../services/useRace';
 import { muteGuessSound, unlockGuessSound } from '../../utils/guessSound';
 import { useGuessStage } from '../../services/useGuess';
 import { getProject } from '../../services/apiClient';
@@ -11,6 +14,7 @@ import {
   getProjectAllLiveWinners,
   getUnifiedLotteryPool,
   isCustomPageStage,
+  isHorseRaceStage,
   isNumberGuessStage,
   isRollingLotteryStage,
   resolveScreenCanvasConfig,
@@ -71,15 +75,19 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   const isCurrentCustom = Boolean(
     isMain && currentSeqStage && isCustomPageStage(currentSeqStage) && currentSeqStage.customScreen
   );
+  const isCurrentRace = Boolean(currentSeqStage?.enabled && !isCurrentCustom && isHorseRaceStage(currentSeqStage));
   const isCurrentRolling = Boolean(
-    isMain && currentSeqStage && !isCurrentCustom && isRollingLotteryStage(currentSeqStage)
+    isMain && currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isRollingLotteryStage(currentSeqStage)
   );
   const isCurrentNumberGuess = Boolean(
-    isMain && currentSeqStage?.enabled && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
+    isMain && currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isNumberGuessStage(currentSeqStage)
   );
 
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const race = useRace(projectId, isCurrentRace && currentSeqStage ? currentSeqStage.uid : '');
   const guess = useGuessStage(projectId, isCurrentNumberGuess && currentSeqStage ? currentSeqStage.uid : '');
+
+  useEffect(() => () => { muteGuessSound(); muteRaceSound(); }, []);
 
   if (!project || !activeScreen) {
     return (
@@ -135,7 +143,14 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   // Main Screen Live Game Content
   let liveStageContent: React.ReactNode = undefined;
 
-  if (isCurrentRolling && currentSeqStage) {
+  if (isMain && project.status === 'ended') {
+    liveStageContent = <div className="grid h-full place-items-center text-3xl font-black text-amber-200">本场活动已结束</div>;
+  } else if (isCurrentRace) {
+    liveStageContent = race.snapshot ? (
+      <HorseRaceStageView key={race.snapshot.stageUid} snapshot={race.snapshot} overtake={race.overtake}
+        soundEnabled={soundEnabled} />
+    ) : <button onClick={race.reload}>{race.error ? `${race.error} · 重试` : '同步赛道中…'}</button>;
+  } else if (isCurrentRolling && currentSeqStage) {
     const rounds = resolveStageRounds(currentSeqStage, project.prizePool);
     const roundIdFromSync =
       rollingFrame?.isRolling && rollingFrame.stageUid === currentSeqStage.uid
@@ -198,7 +213,7 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   // Exact aspect fit inside 100vw x 100vh without stretching or scrollbars
   const fitBoxStyle: React.CSSProperties = isUltrawide
     ? {
-        width: 'min(100vw, calc(100vh * 32 / 11))',
+        width: 'min(100vw, calc(100vh * 32 / 9))',
       }
     : {
         width: 'min(100vw, calc(100vh * 16 / 9))',
@@ -214,18 +229,18 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
             stage={isCustomPageStage(currentSeqStage ?? { moduleId: '' }) ? null : currentSeqStage}
             interactive={false}
             liveStageContent={liveStageContent}
-            liveClock={guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
+            liveClock={race.snapshot ? <RaceClock snapshot={race.snapshot} /> : guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
             liveWinners={liveWinners}
             borderless
           />
         </LiveDanmakuProvider>
       </div>
 
-      {isCurrentNumberGuess && <>
+      {project.status !== 'ended' && (isCurrentNumberGuess || isCurrentRace) && <>
         {guess.pulseSeq > 0 && <i key={guess.pulseSeq} className="guess-edge fixed inset-0 z-40" />}
         <button type="button" aria-pressed={soundEnabled} onClick={() => {
-          if (soundEnabled) muteGuessSound();
-          else unlockGuessSound();
+          if (soundEnabled) { muteGuessSound(); muteRaceSound(); }
+          else { unlockGuessSound(); unlockRaceSound(); }
           setSoundEnabled(!soundEnabled);
         }} className={`fixed bottom-4 right-4 z-50 rounded-full border px-4 py-2 text-sm font-bold shadow-xl backdrop-blur-md transition ${soundEnabled
           ? 'border-amber-200/60 bg-amber-300 text-violet-950' : 'border-white/30 bg-slate-950/75 text-white hover:bg-violet-800'}`}>

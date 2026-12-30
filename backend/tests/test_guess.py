@@ -8,10 +8,10 @@ from typing import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.config import Settings
-from backend.app.db import transaction
-from backend.app.main import create_app
-from backend.app.services import guess_service
+from app.config import Settings
+from app.db import transaction
+from app.main import create_app
+from app.services import guess_service
 
 REV = "X-Workspace-Revision"
 FEED = {"id", "senderName", "avatarText", "avatarColor", "createdAt"}
@@ -78,6 +78,10 @@ def test_active_and_join(client, path):
         assert data["hasStage"] and data["phase"] == "idle" and "bars" not in data
         assert "targetNumber" not in data and "revealedWinners" not in data
     act(client, path + "2", "start")
+    assert send(client, path + "2", sid, 41).status_code == 400
+    project = client.get(project_url).json()
+    project["liveState"]["activeSeqIdx"] = 3
+    client.put(project_url, json=project)
     assert send(client, path + "2", sid, 41).status_code == 201
     assert client.get(active, params={"sender_id": sid}).json()["mySubmissions"] == [41]
     assert client.get(active).json()["mySubmissions"] == []
@@ -142,7 +146,7 @@ def test_expiry_and_ended(client, path, clock):
 
 @pytest.mark.parametrize("flag,repeat,blocked,expected", [
     ("globalNoRepeat", True, "a", ["b"]), ("noRepeat", True, "a", ["b"]),
-    ("globalNoRepeat", False, "a", ["a", "b"]), ("globalNoRepeat", True, "ab", ["a", "b"]),
+    ("globalNoRepeat", False, "a", ["a", "b"]), ("globalNoRepeat", True, "ab", []),
 ])
 def test_exclusions_and_decimals(client, path, flag, repeat, blocked, expected):
     url = path.removesuffix("/guess/g")
@@ -157,7 +161,8 @@ def test_exclusions_and_decimals(client, path, flag, repeat, blocked, expected):
     act(client, path, "close")
     winners = act(client, path, "reveal")["revealedWinners"]
     assert [w["participant"]["id"] for w in winners] == expected
-    assert winners[-1]["gap"] == 0.2
+    if expected:
+        assert winners[-1]["gap"] == 0.2
 
 
 def test_sse_privacy_bars_and_delete(client, path):
@@ -239,7 +244,10 @@ def test_guess_to_guess_exclusion_and_scope(client, path):
     project["noRepeat"] = True
     project["stages"][2]["quota"] = 1
     client.put(url, json=project)
-    for stage_path in (path, path + "2"):
+    for index, stage_path in enumerate((path, path + "2"), 2):
+        project = client.get(url).json()
+        project["liveState"]["activeSeqIdx"] = index
+        client.put(url, json=project)
         act(client, stage_path, "start")
         assert send(client, stage_path, "a", 42).status_code == 201
         assert send(client, stage_path, "b", 40).status_code == 201
@@ -250,3 +258,41 @@ def test_guess_to_guess_exclusion_and_scope(client, path):
     data = client.get(path + "?sender_id=a").json()
     assert data["phase"] == "revealed" and data["totalSubmissions"] == 2
     assert data["mySubmissions"] == [42] and data["revealedWinners"][0]["participant"]["id"] == "a"
+
+
+def test_locked_target_and_clock(client, path, clock):
+    url = path.removesuffix("/guess/g")
+
+    def configure(value):
+        project = client.get(url).json()
+        project["stages"][2]["settings"]["guessTargetNumber"] = value
+        assert client.put(url, json=project).is_success
+
+    for invalid in ("", "NaN", "abc", None, False):
+        configure(invalid)
+        idle = client.get(path + "?view=stage").json()
+        assert idle["phase"] == "idle" and idle["serverNow"] == clock[0]
+        assert client.post(path + "/start").status_code == 400
+    configure("42.5")
+    start = act(client, path, "start")
+    assert "lockedTarget" not in start
+    assert client.get(url).json()["liveState"]["guessStateByStage"]["g"]["lockedTarget"] == 42.5
+    assert send(client, path, "a", 40).is_success
+    configure("99")
+    assert send(client, path, "b", 42).is_success
+    act(client, path, "close")
+    configure("")
+    result = act(client, path, "reveal")
+    assert [(w["value"], w["gap"]) for w in result["revealedWinners"]] == [(42, 0.5), (40, 2.5)]
+    configure("17")
+    assert client.get(path).json()["targetNumber"] == 42.5
+
+
+def test_switched_stage_rejects_guess(client, path):
+    act(client, path, "start")
+    url = path.removesuffix("/guess/g")
+    project = client.get(url).json()
+    project["liveState"]["activeSeqIdx"] = 1
+    client.put(url, json=project)
+    assert send(client, path, "a", 42).status_code == 400
+    assert client.get(path).json()["totalSubmissions"] == 0

@@ -56,6 +56,24 @@ CREATE TRIGGER IF NOT EXISTS delete_project_guess AFTER DELETE ON projects
 BEGIN
     DELETE FROM guess_submissions WHERE project_id=OLD.id;
 END;
+CREATE TABLE IF NOT EXISTS race_entries(
+    project_id TEXT NOT NULL,
+    stage_uid TEXT NOT NULL,
+    sender_id TEXT NOT NULL,
+    sender_name TEXT NOT NULL,
+    avatar_text TEXT NOT NULL,
+    avatar_color TEXT NOT NULL DEFAULT 'bg-amber-500',
+    horse_idx INTEGER NOT NULL DEFAULT 0,
+    score INTEGER NOT NULL DEFAULT 0,
+    peak_cps REAL NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (project_id, stage_uid, sender_id)
+);
+CREATE INDEX IF NOT EXISTS race_leaderboard ON race_entries(project_id, stage_uid, score DESC, updated_at ASC);
+CREATE TRIGGER IF NOT EXISTS delete_project_race AFTER DELETE ON projects
+BEGIN
+    DELETE FROM race_entries WHERE project_id=OLD.id;
+END;
 CREATE INDEX IF NOT EXISTS draw_history ON draw_audit_logs(project_id, created_at DESC);
 """
 

@@ -15,11 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
 
-from backend.app.config import Settings
-from backend.app.main import create_app
-from backend.app.schemas import Payload
-from backend.app.services.lottery_service import shuffle
-from backend.app.services.realtime_hub import RealtimeHub
+from app.config import Settings
+from app.main import create_app
+from app.schemas import Payload
+from app.services.lottery_service import shuffle
+from app.services.realtime_hub import RealtimeHub
 
 
 @pytest.fixture
@@ -135,7 +135,7 @@ def test_field_and_ended(client: TestClient, project: Payload) -> None:
 def test_concurrent_join(client: TestClient, project: Payload) -> None:
     path = configure(client, project, "wechat")
     before = client.get("/api/workspace")
-    queue = client.app.state.hub.subscribe(project["id"])
+    queue = client.portal.call(client.app.state.hub.subscribe, project["id"])
     with ThreadPoolExecutor(5) as pool:
         futures = [pool.submit(client.post, path, json={"mode": "wechat", "nickname": str(i)})
                    for i in range(8)]
@@ -264,7 +264,7 @@ def test_planner(client: TestClient) -> None:
 
 def test_frames(client: TestClient, project: Payload) -> None:
     hub = client.app.state.hub
-    queues = [hub.subscribe(pid) for pid in (None, project["id"], "other")]
+    queues = [client.portal.call(hub.subscribe, pid) for pid in (None, project["id"], "other")]
     frame = dict(projectId=project["id"], stageUid="s", roundId="r", isRolling=True, rollTick=7)
     assert client.post("/api/realtime/rolling-frame", json=frame).is_success
     for q in queues[:2]:
@@ -294,3 +294,12 @@ def test_spa(settings: Settings) -> None:
         assert api.get("/file.js").text == "js"
         assert api.get("/api/missing").status_code == 404
         assert api.get("/api/health").is_success
+
+
+def test_paused_draw_does_not_write(client: TestClient, project: Payload) -> None:
+    stage = next(s for s in project["stages"] if s["moduleId"] == "roll-lottery")
+    stage["enabled"] = False
+    assert client.put(url(project), json=project).is_success
+    path = f"{url(project)}/stages/{stage['uid']}/rounds/round-1/draw"
+    assert client.post(path, json={"targetCount": 1}).status_code == 400
+    assert client.get(url(project) + "/draw-logs").json() == []

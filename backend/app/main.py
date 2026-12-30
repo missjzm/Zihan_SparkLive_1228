@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from .config import Settings
-from .routers import danmaku, guess, health, join, live, planner, realtime, roster, workspace
+from .routers import danmaku, guess, health, join, live, planner, race, realtime, roster, workspace
 from .services.realtime_hub import RealtimeHub
 from .services.workspace_service import ServiceError, prepare
 
@@ -38,13 +38,22 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         prepare(config.db_path)
-        yield
+        app.state.race_tasks = {}
+        app.state.race_pending = {}
+        for pid, uid, deadline in app.state.race.deadlines():
+            race.schedule(app, pid, uid, deadline)
+        try:
+            yield
+        finally:
+            for task in [*app.state.race_tasks.values(), *app.state.race_pending.values()]:
+                task.cancel()
 
     api = FastAPI(title="SparkLive", lifespan=lifespan)
     api.state.settings = config
     api.state.db = config.db_path
     api.state.danmaku = danmaku.DanmakuService(config.db_path)
     api.state.guess = guess.GuessService(config.db_path)
+    api.state.race = race.RaceService(config.db_path)
     api.state.hub = RealtimeHub()
     api.add_middleware(CORSMiddleware, allow_origins=config.cors_origins, allow_methods=["*"],
                        allow_headers=["*"], expose_headers=["X-Workspace-Revision"])
@@ -53,7 +62,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     async def business_error(request: Request, exc: ServiceError) -> JSONResponse:
         return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
-    for module in (health, danmaku, guess, workspace, join, live, roster, realtime, planner):
+    for module in (health, danmaku, guess, race, workspace, join, live, roster, realtime, planner):
         api.include_router(module.router, prefix="/api")
     mount_frontend(api, config.static_dir)
     return api

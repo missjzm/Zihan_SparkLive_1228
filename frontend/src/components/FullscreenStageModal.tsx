@@ -57,7 +57,7 @@ export const FullscreenStageModal: React.FC<FullscreenStageModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex flex-col justify-between bg-gradient-to-br p-6 sm:p-10 ${template.bgClass}`}
+      className={`fixed inset-0 z-[100] flex flex-col justify-between overflow-x-hidden overflow-y-auto [&>*]:shrink-0 bg-gradient-to-br p-6 sm:p-10 ${template.bgClass}`}
     >
       {/* Ambient Glow */}
       <div

@@ -27,7 +27,7 @@ class RealtimeHub:
         kind = message["type"]
         danmaku = kind.startswith("DANMAKU_")
         for queue, (scope, channel) in self.listeners.items():
-            if channel == "workspace" and (danmaku or kind.startswith("GUESS_")):
+            if channel == "workspace" and (danmaku or kind.startswith(("GUESS_", "RACE_"))):
                 continue
             if channel == "moderator" and not danmaku:
                 continue

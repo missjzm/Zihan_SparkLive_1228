@@ -116,7 +116,7 @@ export function LiveDanmakuStageOverlay({ messages, position, speed, footer }: P
   const pinned = messages.find((item) => item.pinned);
   useLayoutEffect(() => {
     if (!root.current) return;
-    const positions = position === 'bottom' && footer ? [67, 75] : tracks[position];
+    const positions = position === 'bottom' && footer ? [9, 16] : tracks[position];
     const scheduler = createTracks(root.current, positions, speed);
     engine.current = scheduler;
     return scheduler.dispose;

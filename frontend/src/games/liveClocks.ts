@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { GuessSnapshot } from '../services/apiClient';
+import { useMemo, useEffect, useRef, useState } from 'react';
+import type { GuessSnapshot, RaceSnapshot } from '../services/apiClient';
 import { broadcastScreenSync, type RollingFrameSyncPayload } from '../utils/screenSync';
 
 type RollControl = Omit<RollingFrameSyncPayload, 'startedAt' | 'rollTick'>;
@@ -49,24 +49,55 @@ export function useRollTick(frame: RollingFrameSyncPayload | null) {
   return frame ? tickAt(frame, Date.now()) : 0;
 }
 
-export function useRemainingSeconds(state: GuessSnapshot) {
+export function useServerOffset(serverNow?: number) {
+  return useMemo(() => serverNow === undefined ? 0 : serverNow - Date.now(), [serverNow]);
+}
+
+export function useRemainingSeconds(state: GuessSnapshot, serverNow = state.serverNow) {
+  const offset = useServerOffset(serverNow);
   const [, repaint] = useState(0);
   const endsAt = state.phase === 'collecting' ? state.endsAt : null;
   useEffect(() => {
     if (endsAt === null) return;
     let timer: number;
     const tick = () => {
-      const ms = endsAt - Date.now();
+      const ms = endsAt - (Date.now() + offset);
       repaint((n) => n + 1);
       if (ms > 0) timer = window.setTimeout(tick, (ms - 1) % 1000 + 1);
     };
     tick();
     return () => window.clearTimeout(timer);
-  }, [endsAt]);
+  }, [endsAt, offset]);
   if (endsAt === null) return state.phase === 'idle' ? state.countdownSec : 0;
-  return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  return Math.max(0, Math.ceil((endsAt - (Date.now() + offset)) / 1000));
 }
 
 export function formatGuessClock(sec: number) {
   return [Math.floor(sec / 60), sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+export function useRaceClock(state: RaceSnapshot) {
+  const offset = useServerOffset(state.serverNow);
+  const [, repaint] = useState(0);
+  const { phase, goAt = 0, endsAt = 0, durationSec } = state;
+  useEffect(() => {
+    if (phase !== 'racing') return;
+    let timer: number;
+    const tick = () => {
+      const now = Date.now() + offset;
+      repaint(n => n + 1);
+      if (now >= endsAt) return;
+      const next = now >= goAt && now < goAt + 720 ? goAt + 720 - now : (endsAt - now - 1) % 1000 + 1;
+      timer = window.setTimeout(tick, next);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [offset, goAt, endsAt, phase]);
+  const now = Date.now() + offset;
+  const racing = phase === 'racing';
+  const step = racing && now < goAt + 720
+    ? Math.max(0, Math.min(3, Math.ceil((goAt - now) / 1000))) as 0 | 1 | 2 | 3 : null;
+  const seconds = racing ? Math.max(0, Math.min(durationSec, Math.ceil((endsAt - now) / 1000)))
+    : phase === 'idle' ? durationSec : 0;
+  return { step, seconds, offset, running: racing && now >= goAt && now < endsAt };
 }
