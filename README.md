@@ -54,6 +54,10 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 | GET、PUT、DELETE | `/projects/{id}` | 读取、更新、删除活动。GET 加 `?view=join` 返回加入页摘要 |
 | POST | `/projects/{id}/join` | 根据已保存的加入方式核验名单、活动码、昵称、密码或字段 |
 | POST | `/projects/{id}/stages/{uid}/rounds/{rid}/draw` | 接收 `targetCount` 和可选 `candidateIds` 或 `eligiblePool` |
+| GET | `/projects/{id}/guess/active?sender_id=…` | 获取观众竞猜状态和本人的已提交数字 |
+| GET | `/projects/{id}/guess/{uid}?view=stage` | 查询指定环节的 13 槽分布及最近 20 条动态。`view=public` 仅返回最近 15 条动态，不含分布 |
+| POST | `/projects/{id}/guess/{uid}/submit` | 提交数字，正文包含 `senderId`、`senderName`、`avatarText`、`avatarColor`、`value` |
+| POST | `/projects/{id}/guess/{uid}/{action}` | 控台使用 `start`、`close`、`reveal`、`reset`，响应包含版本头和 `updatedAt`、`guessState`、`snapshot` |
 | GET | `/projects/{id}/draw-logs` | 按时间倒序返回审计记录 |
 | GET | `/roster/template` | 下载含示例和填写说明的 Excel 模板 |
 | POST | `/roster/parse` | 解析 XLSX 或 CSV，返回 `{roster, stats}`，供弹窗和编辑器预览 |
@@ -64,9 +68,19 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 | POST | `/realtime/rolling-frame` | 发送项目、环节、轮次、滚动状态和帧序号 |
 | GET | `/realtime/snapshot?project_id=…` | 获取项目及本进程最近的滚屏帧 |
 
+## 数字竞猜现场流程
+
+1. 在编排器启用数字竞猜并确定目标、收卷时间、每人次数和中奖人数。主屏画布需要显示玩法舞台和扫码组件。确定目标后再开始收卷，本轮中请保持目标不变。
+2. 在控制台选中该环节并打开主屏投屏。预览静音，独立大屏默认关闭音效。现场操作员可以点击右下角的现场音效按钮开启。
+3. 观众扫码签到后进入竞猜。若同时启用弹幕，可在两个面板间切换。手机音效默认开启，点击提交时才尝试解锁 Web Audio。
+4. 主持人点击「开始活动」。倒计时结束时控台自动停止收卷，也可手动停止。点击「开奖公布」后，按差值、提交时间和写入顺序排名，每人只取最佳一次。重置或再次开始会清空该环节的上轮记录。
+
+竞猜公开接口和 SSE 在揭晓前隐藏目标和他人提交值。与现有弹幕接口一样，服务按客户端传入的签到 ID 识别参与者，未签发身份凭证。请仅用于可信环境，管理接口还会返回完整配置。
+
 ## 数据和同步约定
 
 - 首次初始化空库时从 `backend/app/services/samples.json` 写入三个示例。主动清空后重启不会重新生成。项目 JSON 保留前端扩展字段。SQLite 使用 WAL，加入、抽奖和批量保存都在写事务中执行。
 - Studio 完成首次读取后才允许保存，编辑停止 180 毫秒后提交。GET 和 PUT 返回 `X-Workspace-Revision`，Studio 回传该版本并附带 `X-Source-Id`。遇到 409 会重新拉取，合并本地修改再保存。同一数组的并发修改按整个数组处理。直接调用 PUT 时省略版本头表示无条件替换。
-- SSE 使用 JSON 消息 `PROJECT_UPDATED` 和 `ROLLING_FRAME`，每 15 秒空闲发送心跳。重连时重新读取服务端状态。滚屏帧只用于动画，开奖结果以服务端事务为准。
+- 竞猜提交单独存入 `guess_submissions`，不修改工作区版本。`GUESS_SUBMISSION` 只推送脱敏动态及统计。`GUESS_STATE` 伴随轮次变更发送，控台根据已提交的版本号更新本地状态。两种事件均只发给 `public` 和 `all` 频道。
+- SSE 还使用 JSON 消息 `PROJECT_UPDATED` 和 `ROLLING_FRAME`，每 15 秒空闲发送心跳。重连时重新读取服务端状态。滚屏帧只用于动画，开奖结果以服务端事务为准。
 - 抽奖从服务端名单取人，客户端只能缩小 ID 范围。按环节策略排除历史中奖者和已揭晓的竞猜赢家，人数受候选池和轮次配置双重限制。沿用 Studio 的同轮重抽语义，重抽替换该轮结果，每次都保留独立审计。候选池耗尽返回 400。使用 `secrets.randbelow` 执行 Fisher–Yates 洗牌，审计与中奖名单同时提交。

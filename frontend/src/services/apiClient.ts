@@ -1,5 +1,5 @@
 import type { GeneratedEventPlan, StructuredAiInput } from '../data/aiPlanner';
-import type { DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
+import type { GuessPhase, GuessStageRuntimeState, GuessSubmissionRecord, DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
 
 type Env = { VITE_API_BASE_URL?: string; BASE_URL?: string };
 const env = (import.meta as ImportMeta & { env: Env }).env;
@@ -82,6 +82,7 @@ interface JoinInfo extends Pick<StudioProjectState, 'id' | 'title' | 'status'> {
   authMode: ScanAuthMode;
   authLabel: string;
   danmakuEnabled: boolean;
+  hasNumberGuess: boolean;
   danmakuAuditMode: DanmakuAuditMode;
 }
 
@@ -184,3 +185,51 @@ export const moderateDanmaku = (id: string, mid: string, action: ModerationActio
   json(danmakuPath(id) + '/' + encodeURIComponent(mid) + '/moderate', { action });
 export const clearDanmaku = (id: string) =>
   request(danmakuPath(id), { method: 'DELETE', headers: { 'X-Source-Id': sourceId } });
+
+export type GuessFeedItem = Pick<DanmakuMessage,
+  'id' | 'senderName' | 'avatarText' | 'avatarColor' | 'createdAt'>;
+
+export interface GuessSnapshot {
+  hasStage: true;
+  updatedAt: number;
+  isCurrentStage: boolean;
+  stageUid: string;
+  stageName: string;
+  prizeName: string;
+  phase: GuessPhase;
+  endsAt: number | null;
+  countdownSec: number;
+  allowDecimal: boolean;
+  maxDigitsPerPlayer: number;
+  winnerCount: number;
+  totalSubmissions: number;
+  uniquePlayers: number;
+  mySubmissions: number[];
+  recentFeed: GuessFeedItem[];
+  bars?: number[];
+  targetNumber?: number;
+  revealedWinners?: GuessSubmissionRecord[];
+}
+
+export type GuessAction = 'start' | 'close' | 'reveal' | 'reset';
+const guessPath = (id: string, uid: string) => projectPath(id) + '/guess/' + encodeURIComponent(uid);
+export const getGuessStage = (id: string, uid: string) =>
+  json<GuessSnapshot>(guessPath(id, uid) + '?view=stage');
+export const getActiveGuess = (id: string, sender: string) =>
+  json<GuessSnapshot | { hasStage: false }>(guessPath(id, 'active') + '?sender_id=' + encodeURIComponent(sender));
+
+export async function controlGuess(id: string, uid: string, action: GuessAction) {
+  const response = await request(guessPath(id, uid) + '/' + action, {
+    method: 'POST', headers: { 'X-Source-Id': sourceId },
+  });
+  const result: { updatedAt: number; guessState: GuessStageRuntimeState; snapshot: GuessSnapshot } =
+    await response.json();
+  return { ...result, revision: response.headers.get('X-Workspace-Revision')! };
+}
+
+export const submitGuess = (id: string, uid: string, senderId: string, identity: Joined, value: number) =>
+  json<{ submission: GuessFeedItem & { senderId: string; value: number }; mySubmissions: number[]; remainingAttempts: number }>(
+    guessPath(id, uid) + '/submit',
+    { senderId, senderName: identity.displayName, avatarText: Array.from(identity.displayName)[0],
+      avatarColor: identity.avatarColor, value },
+  );

@@ -18,6 +18,12 @@ def join_mode(roster: Payload) -> str:
     return roster.get("joinMode") or ("both" if enabled else "excel")
 
 
+def enabled_guess(stage: Payload) -> bool:
+    return bool(stage.get("enabled") and (
+        stage.get("moduleId") == "number-guess" or "竞猜" in (stage.get("play") or "")
+    ))
+
+
 def join_info(project: Payload) -> Payload:
     """Only send information used to render the public join form."""
     enabled, audit = settings(project)
@@ -29,6 +35,7 @@ def join_info(project: Payload) -> Payload:
     key = config.get("authFieldKey") or "empNo"
     return {
         "id": project["id"], "title": project["title"], "status": project["status"],
+        "hasNumberGuess": any(enabled_guess(stage) for stage in project["stages"]),
         "danmakuEnabled": enabled, "danmakuAuditMode": audit,
         "joinMode": mode, "totalHeadcount": excel + scanned,
         "stageCount": sum(bool(stage.get("enabled")) for stage in project["stages"]),

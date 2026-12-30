@@ -1,3 +1,4 @@
+import { ParticipantGuessPanel } from './ParticipantGuessPanel';
 import React, { useState } from 'react';
 import {
   CheckCircle2,
@@ -106,19 +107,16 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
         </div>
 
         {/* Body */}
-        <div className="p-6">
+        <div className={joinedInfo && project.hasNumberGuess ? "p-3" : "p-6"}>
           {joinedInfo ? (
             <div className="space-y-4 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <div>
-                <div className="text-[18px] font-bold text-[#2B1F52]">
-                  欢迎您，{joinedInfo.displayName}
+              <div className="flex items-center justify-center gap-2">
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+                <div className="min-w-0 text-left">
+                  <div className="truncate font-bold text-[#2B1F52]">欢迎您，{joinedInfo.displayName}</div>
+                  <div className="text-xs text-emerald-700">{joinedInfo.subtitle}</div>
                 </div>
-                <div className="mt-1 text-[13px] text-emerald-700">{joinedInfo.subtitle}</div>
               </div>
-
               <button className="text-xs font-semibold text-violet-700 underline underline-offset-4"
                 onClick={() => {
                   remember(null);
@@ -129,7 +127,10 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
                 }}>
                 重新核验 / 切换身份
               </button>
-              {project.status === 'ended' ? <p>本场活动已结束</p> : project.danmakuEnabled ? (
+              {project.status === 'ended' ? <p>本场活动已结束</p> : project.hasNumberGuess ? (
+                <ParticipantGuessPanel key={joinedInfo.participantId} projectId={projectId} identity={joinedInfo}
+                  danmakuEnabled={project.danmakuEnabled} audit={project.danmakuAuditMode} />
+              ) : project.danmakuEnabled ? (
                 <ParticipantDanmakuPanel projectId={projectId} identity={joinedInfo} audit={project.danmakuAuditMode} />
               ) : (
                 <p className="text-[13px] text-slate-500">

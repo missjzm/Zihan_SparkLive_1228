@@ -16,6 +16,7 @@ import {
   ScreenWidget,
   StudioStage,
   STUDIO_THEMES,
+  isNumberGuessStage,
 } from '../../types/studio';
 
 import { EditorDanmakuOverlay } from './EditorDanmakuOverlay';
@@ -41,6 +42,7 @@ interface ScreenCanvasRendererProps {
   onCanvasContextMenu?: (payload: CanvasContextMenuPayload) => void;
   /** Optional live interactive content rendered INSIDE the `stage` widget (preserves exact canvas layout & style). */
   liveStageContent?: React.ReactNode;
+  liveClock?: React.ReactNode;
   liveDanmaku?: (rows: number) => React.ReactNode;
   overlay?: React.ReactNode;
   joinCode?: React.ReactNode;
@@ -49,8 +51,6 @@ interface ScreenCanvasRendererProps {
   /** Edge-to-edge projection mode without rounded corners or outer shadow. */
   borderless?: boolean;
 }
-
-const HEATMAP_BARS = [18, 28, 42, 56, 74, 100, 74, 56, 42, 28, 18];
 
 const DEFAULT_DANMAKU_TEXT =
   '🎉 祝愿团队新年再创佳绩！|✨ 恭喜研发中心陈思远中奖！|🔥 期待压轴特等奖揭晓';
@@ -97,26 +97,15 @@ function renderStagePlaceholder(
     );
   }
 
-  if (/竞猜/.test(play)) {
-    const targetLabel = stage?.settings?.guessTargetNumber || '618';
+  if (stage && isNumberGuessStage(stage)) {
     const maxDigits = stage?.settings?.guessMaxDigitsPerPlayer ?? 1;
     return (
       <div className="flex h-full flex-col justify-between">
         <div className="flex items-center justify-between gap-2 text-[13px] text-white/80">
           {renderEditable('text', name, 'truncate text-[13px] text-white/80', '活动标题')}
-          <span className="shrink-0 font-mono text-amber-300">目标数字：{targetLabel}</span>
+          <span className="shrink-0 font-mono text-amber-300">目标数字保密中</span>
         </div>
-        <div className="my-auto flex h-24 items-end gap-1.5 px-2 pt-3">
-          {HEATMAP_BARS.map((h, i) => (
-            <div
-              key={i}
-              className={`flex-1 rounded-t-sm ${
-                i === 5 ? 'bg-amber-300' : 'bg-white/25'
-              }`}
-              style={{ height: `${h}%` }}
-            />
-          ))}
-        </div>
+        <div className="my-auto text-center text-4xl font-black tracking-widest text-violet-100">???</div>
         <div className="text-center">
           {renderEditable(
             'subtext',
@@ -220,6 +209,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
   onUpdateWidget,
   onDeleteWidget,
   onCanvasContextMenu,
+  liveClock,
   liveStageContent,
   liveDanmaku,
   overlay,
@@ -411,7 +401,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
               <Clock className="h-3 w-3 shrink-0" />
               {renderEditableText(w, 'subtext', w.subtext || '本轮倒计时', 'text-[13px] text-white/65', '倒计时说明')}
             </div>
-            {renderEditableText(w, 'text', w.text || '03:00', 'font-mono text-base font-semibold text-amber-300', '03:00')}
+            {liveClock ?? renderEditableText(w, 'text', w.text || '03:00', 'font-mono text-base font-semibold text-amber-300', '03:00')}
           </div>
         );
 
@@ -427,7 +417,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
 
       case 'winners': {
         const displayRows =
-          liveWinners && liveWinners.length > 0
+          liveWinners !== undefined
             ? liveWinners.slice(0, 6)
             : [
                 { name: '林知夏', prize: '特等奖' },
@@ -442,6 +432,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
               {renderEditableText(w, 'text', w.text || '中奖名单', 'truncate text-[13px] font-medium text-white/90', '输入榜单标题')}
             </div>
             <div className="mt-2 flex-1 space-y-1.5 overflow-hidden text-[13px] text-white/80">
+              {!displayRows.length && <span className="text-white/60">等待开奖</span>}
               {displayRows.map((row, idx) => (
                 <div key={`${row.name}-${row.prize}-${idx}`} className="flex items-center justify-between gap-2">
                   <span className="truncate">

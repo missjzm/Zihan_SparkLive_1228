@@ -887,7 +887,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       <span className="text-[14px] font-bold text-[#2B1F52]">答题倒计时</span>
                       <HelpHint
                         align="left"
-                        text="开始活动后随即启动倒计时，主屏每 3 秒刷新收卷数与差距柱状图；倒计时结束自动停止接收答卷，开奖人数由上方「抽奖轮次」中奖人数合计决定。"
+                        text="开始活动后启动倒计时，主屏随观众提交实时刷新收卷数与分布图。倒计时结束自动停止收卷，开奖人数由上方「抽奖轮次」中奖人数合计决定。"
                       />
                     </div>
 

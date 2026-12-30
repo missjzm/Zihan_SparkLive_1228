@@ -28,14 +28,15 @@ def participants(roster: Payload) -> list[Payload]:
 
 
 def excluded_ids(project: Payload, target: Payload, round_id: str) -> set[str]:
-    if not project.get("noRepeat", True) or target.get("settings", {}).get("repeatWinPolicy") == "allow":
+    no_repeat = project.get("globalNoRepeat", project.get("noRepeat", True))
+    if not no_repeat or (target.get("settings") or {}).get("repeatWinPolicy") == "allow":
         return set()
     live = project.get("liveState", {})
     excluded: set[str] = set()
     for stage in project["stages"]:
-        uid = stage["uid"]
+        uid = stage.get("uid")
         same = uid == target["uid"]
-        if not same and stage.get("settings", {}).get("repeatWinPolicy") == "exclude":
+        if not same and (stage.get("settings") or {}).get("repeatWinPolicy") == "exclude":
             continue
         rounds = live.get("rollingWinnersByStage", {}).get(uid, {})
         # A deliberate redraw replaces this round, just like getExcludedWinnerIdsForStage.

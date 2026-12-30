@@ -4,19 +4,13 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   ListOrdered,
   Maximize2,
-  Monitor,
-  Pause,
   Play,
   Radio,
-  Send,
-  Sparkles,
   Square,
 } from 'lucide-react';
 import {
-  GuessStageRuntimeState,
   ProjectLiveRuntimeState,
   ProjectStatus,
   RollLotteryRoundConfig,
@@ -32,7 +26,7 @@ import {
   resolveScreenCanvasConfig,
 } from '../../types/studio';
 import { drawWinners, errorText } from '../../services/apiClient';
-import { cryptoRandomInt } from '../../utils/fairRandom';
+import { useConsoleGuess } from '../../services/useConsoleGuess';
 import { openIndependentScreenWindow } from '../../utils/screenSync';
 import { useRollControl } from '../../games/liveClocks';
 import { resolveStageRounds } from '../../games/registry';
@@ -41,17 +35,15 @@ import {
   RollingLotteryStageView,
 } from '../../games/rollLotteryPlugin';
 import {
+  GuessClock,
   NumberGuessConsoleBar,
   NumberGuessStageView,
-  computeGuessTopWinners,
-  generateFairGuessBatch,
-  resolveGuessWinnerCount,
 } from '../../games/numberGuessPlugin';
 import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
-import { LiveDanmakuControlPanel } from './LiveDanmakuControlPanel';
+import { LiveConsoleSidebar } from './LiveConsoleSidebar';
 import { HelpHint } from './HelpHint';
 
-interface LiveConsoleWorkspaceProps {
+export interface LiveConsoleWorkspaceProps {
   project: StudioProjectState;
   flush: () => Promise<void>;
   onUpdateStatus: (status: ProjectStatus) => void;
@@ -78,9 +70,6 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const sequentialStages = project.stages.filter((s) => s.runMode === 'sequential');
   const continuousStages = project.stages.filter((s) => s.runMode === 'continuous');
   const mainScreen = project.screens.find((s) => s.role === 'main') ?? project.screens[0];
-  const subScreens = project.screens.filter((s) => s.role === 'sub');
-
-  const [noticeText, setNoticeText] = useState('');
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmRedrawOpen, setConfirmRedrawOpen] = useState(false);
   const drawing = React.useRef(false);
@@ -106,7 +95,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     currentSeqStage && !isCurrentCustom && isRollingLotteryStage(currentSeqStage)
   );
   const isCurrentNumberGuess = Boolean(
-    currentSeqStage && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
+    currentSeqStage?.enabled && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
   );
 
   // Stop transient rolling animation if operator switches active stage
@@ -131,7 +120,6 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const stageWinnersMap = liveState.rollingWinnersByStage[activeStageUid] ?? {};
   const currentRoundWinners = stageWinnersMap[currentRoundId] ?? [];
   const targetWinnerCount = Math.max(1, currentRound?.winnerCount ?? 1);
-  const hasLockedCurrentRound = !isRolling && currentRoundWinners.length > 0;
 
   const poolMembers = useMemo(() => {
     if (!isCurrentRolling || !currentSeqStage) return project.roster.members;
@@ -195,162 +183,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     }
   };
 
-  // ==================== 2. Number Guessing Persistent Engine ====================
-  const guessTotalSec = Math.max(5, currentSeqStage?.settings?.countdownSec ?? 30);
-  const guessAllowDecimal = Boolean(currentSeqStage?.settings?.guessAllowDecimal);
-  const guessTargetNum = useMemo(() => {
-    const raw = Number(currentSeqStage?.settings?.guessTargetNumber ?? '618');
-    return Number.isFinite(raw) ? raw : 618;
-  }, [currentSeqStage?.settings?.guessTargetNumber]);
-  const guessWinnerCount = resolveGuessWinnerCount(currentSeqStage);
-
-  const currentGuessState: GuessStageRuntimeState = useMemo(
-    () =>
-      liveState.guessStateByStage[activeStageUid] ?? {
-        phase: 'idle',
-        remainingSec: guessTotalSec,
-        submissions: [],
-      },
-    [liveState.guessStateByStage, activeStageUid, guessTotalSec]
-  );
-
-  // A deadline survives refresh and background-tab throttling. Migrate pre-deadline rounds once.
-  useEffect(() => {
-    if (!isCurrentNumberGuess || currentGuessState.phase !== 'collecting') return;
-    const deadline = currentGuessState.endsAt;
-    if (deadline === undefined) {
-      onUpdateLiveState((prev) => ({
-        ...prev,
-        guessStateByStage: {
-          ...prev.guessStateByStage,
-          [activeStageUid]: { ...currentGuessState, endsAt: Date.now() + currentGuessState.remainingSec * 1000 },
-        },
-      }));
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      onUpdateLiveState((prev) => {
-        const cur = prev.guessStateByStage[activeStageUid];
-        if (cur?.phase !== 'collecting' || cur.endsAt !== deadline) return prev;
-        return {
-          ...prev,
-          guessStateByStage: {
-            ...prev.guessStateByStage,
-            [activeStageUid]: { ...cur, phase: 'closed', remainingSec: 0 },
-          },
-        };
-      });
-    }, Math.max(0, deadline - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [isCurrentNumberGuess, activeStageUid, currentGuessState.phase, currentGuessState.endsAt, onUpdateLiveState]);
-
-  // Every 3 seconds during collecting phase: receive new guesses & refresh gap bar chart
-  useEffect(() => {
-    if (!isCurrentNumberGuess || !activeStageUid || currentGuessState.phase !== 'collecting') {
-      return;
-    }
-    const poll = window.setInterval(() => {
-      onUpdateLiveState((prev) => {
-        const cur = prev.guessStateByStage[activeStageUid];
-        if (cur?.phase !== 'collecting' || !cur.endsAt || Date.now() >= cur.endsAt) return prev;
-        const batchSize = 2 + cryptoRandomInt(4);
-        const batch = generateFairGuessBatch(
-          project.roster,
-          guessTargetNum,
-          guessAllowDecimal,
-          cur.submissions.length,
-          batchSize
-        );
-        return {
-          ...prev,
-          guessStateByStage: {
-            ...prev.guessStateByStage,
-            [activeStageUid]: { ...cur, submissions: [...cur.submissions, ...batch] },
-          },
-        };
-      });
-    }, 3000);
-    return () => window.clearInterval(poll);
-  }, [
-    isCurrentNumberGuess,
-    activeStageUid,
-    currentGuessState.phase,
-    project.roster,
-    guessTargetNum,
-    guessAllowDecimal,
-    onUpdateLiveState,
-  ]);
-
-  const handleStartGuess = () => {
-    if (!activeStageUid) return;
-    const initialBatch = generateFairGuessBatch(
-      project.roster,
-      guessTargetNum,
-      guessAllowDecimal,
-      0,
-      3 + cryptoRandomInt(3)
-    );
-    onUpdateLiveState((prev) => ({
-      ...prev,
-      guessStateByStage: {
-        ...prev.guessStateByStage,
-        [activeStageUid]: {
-          phase: 'collecting',
-          endsAt: Date.now() + guessTotalSec * 1000,
-          remainingSec: guessTotalSec,
-          submissions: initialBatch,
-          revealedWinners: undefined,
-        },
-      },
-    }));
-  };
-
-  const handleCloseGuess = () => {
-    if (!activeStageUid) return;
-    onUpdateLiveState((prev) => {
-      const cur = prev.guessStateByStage[activeStageUid];
-      if (!cur) return prev;
-      return {
-        ...prev,
-        guessStateByStage: {
-          ...prev.guessStateByStage,
-          [activeStageUid]: { ...cur, phase: 'closed', remainingSec: 0 },
-        },
-      };
-    });
-  };
-
-  const handleRevealGuess = () => {
-    if (!activeStageUid || !currentSeqStage) return;
-    const excludedIds = getExcludedWinnerIdsForStage(project, currentSeqStage);
-    const lockedWinners = computeGuessTopWinners(
-      currentGuessState.submissions,
-      guessWinnerCount,
-      excludedIds
-    );
-    onUpdateLiveState((prev) => {
-      const cur = prev.guessStateByStage[activeStageUid];
-      if (!cur) return prev;
-      return {
-        ...prev,
-        guessStateByStage: {
-          ...prev.guessStateByStage,
-          [activeStageUid]: {
-            ...cur,
-            phase: 'revealed',
-            revealedWinners: lockedWinners,
-          },
-        },
-      };
-    });
-  };
-
-  const guessTopWinners = useMemo(() => {
-    if (currentGuessState.revealedWinners && currentGuessState.revealedWinners.length > 0) {
-      return currentGuessState.revealedWinners;
-    }
-    return computeGuessTopWinners(currentGuessState.submissions, guessWinnerCount);
-  }, [currentGuessState.revealedWinners, currentGuessState.submissions, guessWinnerCount]);
+  const guess = useConsoleGuess(project.id, isCurrentNumberGuess ? activeStageUid : '', flush, onUpdateLiveState);
+  const handleStartGuess = () => void guess.run('start');
+  const handleCloseGuess = () => void guess.run('close');
+  const handleRevealGuess = () => void guess.run('reveal');
 
   // ==================== 3. Navigation, Reset & Shared Canvas ====================
   const currentRoundIdx = currentRound
@@ -409,18 +245,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const handleResetCurrentStage = () => {
     if (!activeStageUid) return;
     if (isCurrentNumberGuess) {
-      onUpdateLiveState((prev) => ({
-        ...prev,
-        guessStateByStage: {
-          ...prev.guessStateByStage,
-          [activeStageUid]: {
-            phase: 'idle',
-            remainingSec: guessTotalSec,
-            submissions: [],
-            revealedWinners: undefined,
-          },
-        },
-      }));
+      void guess.run('reset');
       setConfirmResetOpen(false);
       return;
     }
@@ -433,18 +258,6 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
       },
     }));
     setConfirmResetOpen(false);
-  };
-
-  const handleSendNotice = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = noticeText.trim();
-    if (!trimmed) return;
-    onUpdateLiveState((prev) => ({
-      ...prev,
-      broadcastHistory: [trimmed, ...prev.broadcastHistory.slice(0, 4)],
-    }));
-    onBroadcastNotice?.(trimmed);
-    setNoticeText('');
   };
 
   const getShortScreenName = (screenId: string) => {
@@ -482,12 +295,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         lockedWinners={currentRoundWinners}
       />
     ) : isCurrentNumberGuess && currentSeqStage ? (
-      <NumberGuessStageView
-        stage={currentSeqStage}
-        roster={project.roster}
-        guessState={currentGuessState}
-        topWinners={guessTopWinners}
-      />
+      guess.snapshot ? (
+        <NumberGuessStageView key={activeStageUid} snapshot={guess.snapshot}
+          pulseSeq={guess.pulseSeq} latestSubmission={guess.latestSubmission} />
+      ) : <span>同步竞猜中…</span>
     ) : undefined;
 
   const danmakuVisible = liveState.danmakuVisible ?? Boolean(resolvedCanvasConfig?.danmakuEnabled);
@@ -672,6 +483,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                     stage={isCurrentCustom ? null : currentSeqStage}
                     interactive={false}
                     liveStageContent={liveStageContent}
+                    liveClock={guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
                     liveWinners={liveWinnersForCanvas}
                   />
 
@@ -703,16 +515,15 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                         isCurrentRolling
                           ? !isRolling || confirmingRoll
                           : isCurrentNumberGuess
-                            ? currentGuessState.phase !== 'collecting' &&
-                              currentGuessState.phase !== 'closed'
+                            ? guess.busy || (guess.snapshot?.phase !== 'collecting' && guess.snapshot?.phase !== 'closed')
                             : !currentSeqStage
                       }
                       onClick={() => {
                         if (isCurrentRolling) {
                           handleConfirmLockRoll();
                         } else if (isCurrentNumberGuess) {
-                          if (currentGuessState.phase === 'collecting') handleCloseGuess();
-                          else if (currentGuessState.phase === 'closed') handleRevealGuess();
+                          if (guess.snapshot?.phase === 'collecting') handleCloseGuess();
+                          else if (guess.snapshot?.phase === 'closed') handleRevealGuess();
                         } else if (
                           currentSeqStage &&
                           !liveState.completedUids.includes(currentSeqStage.uid)
@@ -735,9 +546,13 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
             </div>
 
             {/* Modular Game Plugin Operator Bars */}
-            {isCurrentNumberGuess && (
+            {isCurrentNumberGuess && guess.error && (
+              <button className="text-sm text-rose-700" onClick={guess.reload}>{guess.error} · 重新同步</button>
+            )}
+            {isCurrentNumberGuess && guess.snapshot && (
               <NumberGuessConsoleBar
-                guessState={currentGuessState}
+                snapshot={guess.snapshot}
+                busy={guess.busy}
                 canAdvanceNextStage={safeSeqIdx < sequentialStages.length - 1}
                 onRequestReset={() => setConfirmResetOpen(true)}
                 onStartGuess={handleStartGuess}
@@ -815,150 +630,8 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
           </div>
         </main>
 
-        {/* RIGHT: Multi-Screen Window Launcher + Continuous Switches + Broadcast */}
-        <aside className="flex min-h-0 w-full shrink-0 flex-col space-y-4 overflow-y-auto border-t border-violet-200/90 bg-[#F7F5FE] p-4 lg:w-[340px] lg:border-t-0 lg:border-l">
-          <LiveDanmakuControlPanel projectId={project.id} visible={danmakuVisible}
-            onToggle={() => onUpdateLiveState((prev) => ({ ...prev, danmakuVisible: !danmakuVisible }))} />
-          {/* Independent Sub-Screen Windows */}
-          {subScreens.length > 0 && (
-            <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-              <div className="flex items-center justify-between whitespace-nowrap">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-                  <Monitor className="h-3.5 w-3.5 text-violet-700" />
-                  副屏独立投屏窗口
-                </span>
-                <HelpHint
-                  align="right"
-                  text="点击「弹出投屏」将在新窗口打开对应副屏的纯净画面，可直接拖入侧屏显示器全屏播放。"
-                />
-              </div>
-              <div className="mt-2.5 space-y-2">
-                {subScreens.map((sc) => (
-                  <div
-                    key={sc.id}
-                    className="flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-violet-100 bg-[#FAF9FE] px-3 py-2 text-[13px] whitespace-nowrap"
-                  >
-                    <span className="truncate font-semibold text-slate-800">{sc.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => openIndependentScreenWindow(project.id, sc.id)}
-                      className="inline-flex h-7 w-[88px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-violet-200 bg-white text-[13px] font-medium text-[#3F2E72] transition hover:bg-[#3F2E72] hover:text-white"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      弹出投屏
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Continuous Sub-screen Master Switches */}
-          <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-                <Radio className="h-3.5 w-3.5 text-emerald-600" />
-                副屏持续活动总控
-              </span>
-              <span className="text-[13px] text-emerald-700">全程实时开关</span>
-            </div>
-
-            <div
-              className={`mt-3 space-y-2 ${
-                continuousStages.length > 7 ? 'max-h-[450px] overflow-y-auto pr-1' : ''
-              }`}
-            >
-              {continuousStages.length === 0 ? (
-                <div className="py-4 text-center text-[13px] text-slate-400">
-                  暂无持续活动（如弹幕、荣耀榜）
-                </div>
-              ) : (
-                continuousStages.map((st) => (
-                  <div
-                    key={st.uid}
-                    className={`rounded-xl border p-3 text-[13px] transition ${
-                      st.enabled
-                        ? 'border-emerald-200 bg-emerald-50/50'
-                        : 'border-slate-200 bg-slate-50 opacity-70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold text-slate-900">{st.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => onToggleStageEnabled(st.uid, !st.enabled)}
-                        className={`inline-flex h-6 w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md text-[13px] font-medium whitespace-nowrap transition ${
-                          st.enabled
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                        }`}
-                      >
-                        {st.enabled ? (
-                          <>
-                            <Pause className="h-3 w-3" />
-                            运行中
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3 w-3" />
-                            开启
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {st.assignedScreenIds.map((id) => (
-                        <span
-                          key={id}
-                          className="inline-flex items-center gap-0.5 rounded bg-white px-1.5 py-0.5 text-[13px] text-slate-600 ring-1 ring-slate-200"
-                        >
-                          <Monitor className="h-2.5 w-2.5 text-emerald-600" />
-                          {getShortScreenName(id)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Quick System Notice Broadcast */}
-          <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-            <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              全屏即时公告推送
-            </div>
-            <form onSubmit={handleSendNotice} className="mt-2.5 space-y-2">
-              <textarea
-                rows={2}
-                value={noticeText}
-                onChange={(e) => setNoticeText(e.target.value)}
-                placeholder="输入公告内容，一键推送至所有在线大屏..."
-                className="w-full resize-none rounded-lg border border-violet-200 bg-[#FAF9FE] px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold text-white transition hover:bg-[#32235D]"
-              >
-                <Send className="h-3.5 w-3.5" />
-                立即推送至大屏
-              </button>
-            </form>
-
-            <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5">
-              <div className="text-[13px] font-medium text-slate-400">最近推送记录</div>
-              {liveState.broadcastHistory.map((msg, i) => (
-                <div
-                  key={`${msg}-${i}`}
-                  className="rounded-lg bg-amber-50/70 px-2.5 py-1.5 text-[13px] leading-snug text-amber-950"
-                >
-                  {msg}
-                </div>
-              ))}
-            </div>
-          </div>
-        </aside>
+        <LiveConsoleSidebar {...{ project, continuousStages, danmakuVisible, getShortScreenName,
+          onToggleStageEnabled, onUpdateLiveState, onBroadcastNotice }} />
       </div>
 
       {/* Reset Confirmation Modal */}

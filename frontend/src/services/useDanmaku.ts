@@ -87,7 +87,7 @@ export function useDanmaku(projectId: string, moderator = false) {
     };
     const close = subscribeScreenSync((msg) => {
       if (msg.type === 'PROJECT_UPDATED' || msg.type === 'ROLLING_FRAME') return;
-      if (msg.projectId !== projectId) return;
+      if (msg.type === 'GUESS_STATE' || msg.type === 'GUESS_SUBMISSION' || msg.projectId !== projectId) return;
       if (buffer) buffer.push(msg);
       else setFeed((state) => applyEvent(state, msg));
     }, reload, projectId, moderator ? 'moderator' : 'public');

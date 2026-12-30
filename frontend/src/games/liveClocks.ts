@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GuessStageRuntimeState } from '../types/studio';
+import type { GuessSnapshot } from '../services/apiClient';
 import { broadcastScreenSync, type RollingFrameSyncPayload } from '../utils/screenSync';
 
 type RollControl = Omit<RollingFrameSyncPayload, 'startedAt' | 'rollTick'>;
@@ -49,16 +49,24 @@ export function useRollTick(frame: RollingFrameSyncPayload | null) {
   return frame ? tickAt(frame, Date.now()) : 0;
 }
 
-export function useRemainingSeconds(state: GuessStageRuntimeState) {
+export function useRemainingSeconds(state: GuessSnapshot) {
   const [, repaint] = useState(0);
-  const endsAt = state.phase === 'collecting' ? state.endsAt : undefined;
+  const endsAt = state.phase === 'collecting' ? state.endsAt : null;
   useEffect(() => {
-    if (endsAt === undefined) return;
-    const timer = window.setInterval(() => {
+    if (endsAt === null) return;
+    let timer: number;
+    const tick = () => {
+      const ms = endsAt - Date.now();
       repaint((n) => n + 1);
-      if (Date.now() >= endsAt) window.clearInterval(timer);
-    }, 1000);
-    return () => window.clearInterval(timer);
+      if (ms > 0) timer = window.setTimeout(tick, (ms - 1) % 1000 + 1);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
   }, [endsAt]);
-  return endsAt === undefined ? state.remainingSec : Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  if (endsAt === null) return state.phase === 'idle' ? state.countdownSec : 0;
+  return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+}
+
+export function formatGuessClock(sec: number) {
+  return [Math.floor(sec / 60), sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }

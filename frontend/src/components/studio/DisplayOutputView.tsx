@@ -1,3 +1,5 @@
+import { muteGuessSound, unlockGuessSound } from '../../utils/guessSound';
+import { useGuessStage } from '../../services/useGuess';
 import { getProject } from '../../services/apiClient';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Maximize, Minimize } from 'lucide-react';
@@ -17,8 +19,7 @@ import { resolveStageRounds } from '../../games/registry';
 import { RollingLotteryStageView } from '../../games/rollLotteryPlugin';
 import {
   NumberGuessStageView,
-  computeGuessTopWinners,
-  resolveGuessWinnerCount,
+  GuessClock,
 } from '../../games/numberGuessPlugin';
 import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
 
@@ -53,26 +54,12 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
     document.title = `${sc ? sc.name : '大屏投屏'} · ${project.title} · 星燃现场`;
   }, [project, selectedScreenId]);
 
-  if (!project) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-black p-6 text-white">
-        <div className="max-w-md rounded-2xl border border-white/15 bg-white/10 p-6 text-center">
-          <AlertCircle className="mx-auto h-10 w-10 text-amber-300" />
-          <h1 className="mt-3 text-[18px] font-bold">{error || '正在加载投屏活动…'}</h1>
-          <p className="mt-1.5 text-[13px] text-white/75">
-            请在「活动控制台」重新点击「打开主屏投屏」或「弹出投屏」。
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const activeScreen =
-    project.screens.find((s) => s.id === selectedScreenId) ?? project.screens[0];
+    project?.screens.find((s) => s.id === selectedScreenId) ?? project?.screens[0];
   const isMain = activeScreen?.role === 'main';
-  const liveState = project.liveState ?? createDefaultProjectLiveState();
+  const liveState = project?.liveState ?? createDefaultProjectLiveState();
 
-  const sequentialStages = project.stages.filter((s) => s.runMode === 'sequential');
+  const sequentialStages = project?.stages.filter((s) => s.runMode === 'sequential') ?? [];
   const safeSeqIdx = Math.max(
     0,
     Math.min(liveState.activeSeqIdx, Math.max(0, sequentialStages.length - 1))
@@ -88,8 +75,25 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
     isMain && currentSeqStage && !isCurrentCustom && isRollingLotteryStage(currentSeqStage)
   );
   const isCurrentNumberGuess = Boolean(
-    isMain && currentSeqStage && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
+    isMain && currentSeqStage?.enabled && !isCurrentCustom && isNumberGuessStage(currentSeqStage)
   );
+
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const guess = useGuessStage(projectId, isCurrentNumberGuess && currentSeqStage ? currentSeqStage.uid : '');
+
+  if (!project || !activeScreen) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-black p-6 text-white">
+        <div className="max-w-md rounded-2xl border border-white/15 bg-white/10 p-6 text-center">
+          <AlertCircle className="mx-auto h-10 w-10 text-amber-300" />
+          <h1 className="mt-3 text-[18px] font-bold">{error || '正在加载投屏活动…'}</h1>
+          <p className="mt-1.5 text-[13px] text-white/75">
+            请在「活动控制台」重新点击「打开主屏投屏」或「弹出投屏」。
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Resolve exact ScreenConfig for this target screen
   const baseCfg = isMain
@@ -176,26 +180,10 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
       );
     }
   } else if (isCurrentNumberGuess && currentSeqStage) {
-    const guessTotalSec = Math.max(5, currentSeqStage.settings?.countdownSec ?? 30);
-    const guessState = liveState.guessStateByStage[currentSeqStage.uid] ?? {
-      phase: 'idle',
-      remainingSec: guessTotalSec,
-      submissions: [],
-    };
-    const winnerCount = resolveGuessWinnerCount(currentSeqStage);
-    const topWinners =
-      guessState.revealedWinners && guessState.revealedWinners.length > 0
-        ? guessState.revealedWinners
-        : computeGuessTopWinners(guessState.submissions, winnerCount);
-
-    liveStageContent = (
-      <NumberGuessStageView
-        stage={currentSeqStage}
-        roster={project.roster}
-        guessState={guessState}
-        topWinners={topWinners}
-      />
-    );
+    liveStageContent = guess.snapshot ? (
+      <NumberGuessStageView key={currentSeqStage.uid} snapshot={guess.snapshot} pulseSeq={guess.pulseSeq}
+        latestSubmission={guess.latestSubmission} soundEnabled={soundEnabled} />
+    ) : <button onClick={guess.reload}>{guess.error ? `${guess.error} · 重试` : '同步竞猜中…'}</button>;
   }
 
   const toggleFullscreen = () => {
@@ -226,11 +214,24 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
             stage={isCustomPageStage(currentSeqStage ?? { moduleId: '' }) ? null : currentSeqStage}
             interactive={false}
             liveStageContent={liveStageContent}
+            liveClock={guess.snapshot && <GuessClock snapshot={guess.snapshot} />}
             liveWinners={liveWinners}
             borderless
           />
         </LiveDanmakuProvider>
       </div>
+
+      {isCurrentNumberGuess && <>
+        {guess.pulseSeq > 0 && <i key={guess.pulseSeq} className="guess-edge fixed inset-0 z-40" />}
+        <button type="button" aria-pressed={soundEnabled} onClick={() => {
+          if (soundEnabled) muteGuessSound();
+          else unlockGuessSound();
+          setSoundEnabled(!soundEnabled);
+        }} className={`fixed bottom-4 right-4 z-50 rounded-full border px-4 py-2 text-sm font-bold shadow-xl backdrop-blur-md transition ${soundEnabled
+          ? 'border-amber-200/60 bg-amber-300 text-violet-950' : 'border-white/30 bg-slate-950/75 text-white hover:bg-violet-800'}`}>
+          {soundEnabled ? '🔊 现场音效 开' : '🔇 现场音效 关'}
+        </button>
+      </>}
 
       {/* Auto-hiding top-right micro toolbar (invisible unless mouse hovers top-right corner) */}
       <div className="fixed top-3 right-3 z-50 flex flex-nowrap items-center gap-1.5 rounded-xl border border-white/20 bg-black/70 px-2.5 py-1.5 text-[13px] whitespace-nowrap text-white opacity-0 backdrop-blur-md transition-opacity duration-200 hover:opacity-95">

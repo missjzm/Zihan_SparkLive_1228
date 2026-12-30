@@ -38,6 +38,24 @@ CREATE TRIGGER IF NOT EXISTS delete_project_danmaku AFTER DELETE ON projects
 BEGIN
     DELETE FROM danmaku_messages WHERE project_id=OLD.id;
 END;
+CREATE TABLE IF NOT EXISTS guess_submissions(
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    stage_uid TEXT NOT NULL,
+    sender_id TEXT NOT NULL DEFAULT '',
+    sender_name TEXT NOT NULL,
+    avatar_text TEXT NOT NULL,
+    avatar_color TEXT NOT NULL DEFAULT 'bg-violet-500',
+    value REAL NOT NULL,
+    gap REAL NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS guess_by_stage ON guess_submissions(project_id, stage_uid, created_at ASC);
+CREATE INDEX IF NOT EXISTS guess_by_sender ON guess_submissions(project_id, stage_uid, sender_id);
+CREATE TRIGGER IF NOT EXISTS delete_project_guess AFTER DELETE ON projects
+BEGIN
+    DELETE FROM guess_submissions WHERE project_id=OLD.id;
+END;
 CREATE INDEX IF NOT EXISTS draw_history ON draw_audit_logs(project_id, created_at DESC);
 """
 

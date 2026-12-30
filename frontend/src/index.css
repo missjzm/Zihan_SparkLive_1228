@@ -123,3 +123,158 @@
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(calc(-100% - var(--stage-width)), 0, 0); }
 }
+
+/* Guess game. Size the stage relative to the editable canvas widget. */
+.guess-stage, .guess-mobile {
+  background: radial-gradient(ellipse at 50% 44%, #542a90 0, #24144d 50%, #100c28 100%);
+  border: 1px solid #c4a9ff47;
+  box-shadow: inset 0 0 30px #9950ff33, 0 12px 25px -14px #29125299;
+}
+.guess-stage {
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100%;
+  color: white;
+  border-radius: 16px;
+  display: grid;
+  grid-template-rows: 16% 50% 20% 14%;
+}
+.guess-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#dfd2ff55 0.7px, transparent 1px) center / 16px 16px;
+  mask-image: linear-gradient(90deg, black, transparent 43%, transparent 57%, black);
+}
+.guess-stage > header, .guess-stage > footer {
+  padding-inline: 3cqw;
+  font-size: min(4.6cqh, 2.5cqw);
+  background: #110d2e66;
+}
+.guess-core, .guess-wave, .guess-flare {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.guess-core {
+  position: relative;
+  text-align: center;
+  align-content: center;
+  width: 43cqh;
+  aspect-ratio: 1;
+  border: 1px solid #e5d3ffb5;
+  background: radial-gradient(ellipse at 50% 24%, #9258e888, #301466 65%, #9a63fc);
+  box-shadow: 0 0 0 4px #bc8eff2e, 0 0 0 8px #a78bfa24, 0 0 40px #bb78feaa, inset 0 0 12px #ceacff77;
+  font-size: 4cqh;
+  color: #fef3c7;
+}
+.guess-core strong, .guess-results strong {
+  font: 900 14cqh/1.1 ui-monospace, monospace;
+  color: white;
+  text-shadow: 0 2px 8px #ffa8ec, 0 0 22px #e485ff;
+}
+.guess-wave {
+  pointer-events: none;
+  position: absolute;
+  width: 98%;
+  aspect-ratio: 1;
+  border: 2px solid #f6c4ff;
+  box-shadow: 0 0 18px #e06fff, inset 0 0 18px #ff7c91;
+  animation: guess-wave .85s ease-out both;
+}
+.guess-wave + .guess-wave { animation-delay: .19s; border-color: #ffc268; }
+.guess-edge {
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 12px #ffc061, inset 0 0 48px #ff305a, inset 0 0 96px #9a39ff;
+  animation: guess-edge .75s ease-out both;
+}
+.guess-beat { animation: guess-beat .68s ease-out; }
+.guess-spectrum { display: flex; align-items: end; justify-content: center; gap: 1.3cqw; padding-bottom: 2cqh; }
+.guess-spectrum div { width: 3.4cqw; min-height: 1cqh; transition: height .38s cubic-bezier(.22,1.65,.4,1); }
+.guess-spectrum i {
+  display: block;
+  height: 100%;
+  border-radius: 1cqh 1cqh 2px 2px;
+  transform-origin: bottom;
+  background: linear-gradient(#e8c6ff, #b166ff 32%, #6733d7);
+  box-shadow: 0 0 12px #c484ff88;
+}
+.guess-spectrum div:nth-child(7) i { background: linear-gradient(#fffac8, #ffb449, #f24c78); box-shadow: 0 0 16px #ffae55; }
+.guess-jump { animation: guess-jump .5s ease-out; }
+.guess-bubble {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  max-width: 33%;
+  font-size: min(4cqh, 2.2cqw);
+  line-height: 1.4;
+  border-radius: 20px;
+  padding: 1.5cqh 2cqw;
+  background: linear-gradient(125deg, #3d1e72, #180e36f2);
+  border: 1px solid #ffd79d;
+  box-shadow: 0 0 16px #dc74ff77;
+  animation: guess-fly 2.8s both;
+}
+.guess-bubble::after { content: '✧ · ✦'; position: absolute; top: -3cqh; right: 5%; color: #fff1ac; text-shadow: 0 0 8px #ff7026; }
+.guess-bubble.right-1 { --entry: 45%; }
+.guess-urgent { background: radial-gradient(#b6353c, #490c26 68%, #180820); animation: guess-rush .55s alternate infinite; }
+.guess-urgent .guess-core { background: radial-gradient(#b12438, #5c1021); box-shadow: 0 0 25px #ffbf4f; }
+.guess-results {
+  grid-row: 2 / 4;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 3cqh;
+  font-size: 5cqh;
+  color: #fff1bf;
+  background: radial-gradient(ellipse at 50% 30%, #ff990050, transparent 70%);
+}
+.guess-results strong { text-shadow: 0 0 10px #ffbb55, 0 0 32px #ff9238; }
+.guess-flare { position: absolute; width: 42cqh; aspect-ratio: 1; }
+.guess-flare::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 24px 10px #ffbc4a; animation: guess-wave 1s both; }
+.guess-flare i { position: absolute; color: #fff7ba; text-shadow: 0 0 8px gold; animation: guess-star 1.4s ease-out both; }
+.guess-prize {
+  width: 29%;
+  padding: 2cqh 1cqw;
+  border-radius: 3cqh;
+  border: 1px solid #fcd99488;
+  background: linear-gradient(135deg, #ffd08235, #372065);
+  animation: guess-pop .54s cubic-bezier(.23,1.55,.42,1) both;
+}
+.guess-lock { background: linear-gradient(105deg, #7c3aed, #d02693 57%, #eb5547); box-shadow: 0 5px 24px #ef358550; }
+.guess-chip { border-radius: 10px; background: #402472; border: 1px solid #d8b4fe; color: white; font: bold 17px monospace; padding: 5px 10px; box-shadow: 0 0 12px #bb82ff55; animation: guess-pop .45s ease-out; }
+.guess-suspense { display: grid; place-items: center; margin-top: 12px; }
+.guess-suspense i {
+  grid-area: 1 / 1;
+  color: #ffe4a8;
+  font: 900 32px/1.2 monospace;
+  text-shadow: 0 0 18px #ff9055;
+  animation: guess-count 1s both;
+}
+@keyframes guess-count {
+  from { transform: scale(1.4); opacity: 0; }
+  20%, 65% { transform: scale(1); opacity: 1; }
+  to { transform: scale(.7); opacity: 0; }
+}
+@keyframes guess-edge { 0%, 100% { opacity: 0; } 10% { opacity: .85; } 23% { opacity: .2; } 38% { opacity: 1; } }
+@keyframes guess-beat { 0%, 100% { transform: scale(1); } 11% { transform: scale(1.07); } 23% { transform: scale(.976); } 40% { transform: scale(1.05); } }
+@keyframes guess-wave { from { transform: scale(.7); opacity: 1; } to { transform: scale(2.15); opacity: 0; } }
+@keyframes guess-jump { 25% { transform: scaleY(1.32); filter: brightness(1.6); } 50% { transform: scaleY(.91); } 72% { transform: scaleY(1.06); } }
+@keyframes guess-rush { to { box-shadow: inset 0 0 40px #ffad32; } }
+@keyframes guess-fly {
+  0% { opacity: 0; transform: translateX(var(--entry, -45%)) scale(.55); }
+  14%, 73% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-65%); }
+}
+@keyframes guess-star { from { transform: rotate(var(--angle)) translateX(6cqh); } to { transform: rotate(var(--angle)) translateX(var(--radius)) scale(.3); opacity: 0; } }
+@keyframes guess-pop { from { opacity: 0; transform: translateY(14px) scale(.75); filter: brightness(2); } }
+@media (prefers-reduced-motion: reduce) {
+  .guess-edge, .guess-beat, .guess-wave, .guess-flare, .guess-jump, .guess-urgent, .guess-chip, .guess-prize { animation: none; }
+  .guess-edge, .guess-wave, .guess-flare, .guess-suspense { display: none; }
+}
