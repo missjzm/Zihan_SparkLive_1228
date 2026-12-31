@@ -17,7 +17,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from ..db import transaction
 from ..schemas import ParsedRosterResult, Payload
-from .workspace_service import ServiceError, load, now_ms, save
+from .project_store import ServiceError, load, now_ms, save
 
 ALIASES = {
     "name": ["姓名", "名字", "人员姓名", "员工姓名", "名称", "name"],
@@ -150,10 +150,10 @@ def parse(filename: str, data: bytes) -> ParsedRosterResult:
     )
 
 
-def import_roster(path: Path, pid: str, filename: str, data: bytes) -> ParsedRosterResult:
+def import_roster(path: Path, pid: str, filename: str, data: bytes, user: Payload) -> ParsedRosterResult:
     result = parse(filename, data)
     with transaction(path, write=True) as conn:
-        project = load(conn, pid)
+        project = load(conn, pid, user)
         roster = project["roster"]
         previous = {f["key"]: f for f in roster["fields"]}
         for field in result.roster["fields"]:

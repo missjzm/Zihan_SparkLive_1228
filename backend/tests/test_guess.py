@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.db import transaction
 from app.main import create_app
+from .accounts import login_admin
 from app.services import guess_service
 
 REV = "X-Workspace-Revision"
@@ -20,6 +21,7 @@ FEED = {"id", "senderName", "avatarText", "avatarColor", "createdAt"}
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     with TestClient(create_app(Settings(db_path=tmp_path / "live.db", static_dir=tmp_path))) as api:
+        login_admin(api)
         yield api
 
 

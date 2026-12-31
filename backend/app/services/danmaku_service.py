@@ -4,14 +4,14 @@ import re
 from pathlib import Path
 from sqlite3 import Connection, Row
 from time import monotonic
-from typing import Literal
+from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 from ..db import transaction
 from ..schemas import Payload
-from .workspace_service import ServiceError, load, now_ms, require_project
+from .project_store import ServiceError, load, now_ms, require_project
 
 SENSITIVE = ("广告", "刷单", "加微信", "赌博", "博彩", "色情", "诈骗", "傻逼", "敏感词")
 
@@ -26,8 +26,11 @@ class Submission(BaseModel):
     role: Literal["participant", "host"] = "participant"
 
 
+Action = Literal["approve", "reject", "pin", "unpin", "delete", "mute", "unmute"]
+
+
 class Moderation(BaseModel):
-    action: Literal["approve", "reject", "pin", "unpin", "delete"]
+    action: Action
 
 
 def settings(project: Payload) -> tuple[bool, str]:
@@ -96,8 +99,10 @@ class DanmakuService:
             self.configs[pid] = cached
         return row["status"], cached[1], cached[2]
 
-    def list_messages(self, pid: str, status: str, limit: int) -> Payload:
+    def list_messages(self, pid: str, status: str, limit: int, user: Optional[Payload]) -> Payload:
         with transaction(self.path) as conn:
+            if status != "approved":
+                require_project(conn, pid, user)
             _, enabled, audit = self.config(conn, pid)
             counts = dict(conn.execute(
                 "SELECT status, count(*) FROM danmaku_messages WHERE project_id=? GROUP BY status", (pid,)
@@ -123,7 +128,7 @@ class DanmakuService:
             raise ServiceError("发得太快啦，请间隔 2 秒再发送", 429)
         self.recent[pid, sender] = now
 
-    def submit(self, pid: str, body: Submission) -> Payload:
+    def submit(self, pid: str, body: Submission, user: Optional[Payload]) -> Payload:
         content = body.content.strip()
         if not 1 <= len(content) <= 80:
             raise ServiceError("请输入 1 至 80 个字的弹幕")
@@ -131,9 +136,11 @@ class DanmakuService:
             project_status, _, mode = self.config(conn, pid)
             if project_status == "ended":
                 raise ServiceError("活动已结束，无法继续发送弹幕")
-            host = body.role == "host"
-            if not host:
-                self.check_rate(pid, body.senderId.strip())
+            host = body.role == "host" and user is not None
+            if host:
+                require_project(conn, pid, user)
+            else:
+                self.check_sender(conn, pid, body.senderId.strip())
             status = "pending" if not host and needs_review(mode, content) else "approved"
             name = body.senderName.strip()[:32] or ("主持人" if host else "现场嘉宾")
             avatar = body.avatarText.strip()[:2] or name[0]
@@ -144,29 +151,48 @@ class DanmakuService:
                 """INSERT INTO danmaku_messages
                 (id,project_id,sender_id,sender_name,avatar_text,avatar_color,content,color,role,status,created_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                (mid, pid, body.senderId.strip(), name, avatar, bg, content, color, body.role, status, now_ms()),
+                (mid, pid, body.senderId.strip(), name, avatar, bg, content, color, "host" if host else "participant", status, now_ms()),
             )
             return {"message": lookup(conn, pid, mid), "auditMode": mode}
 
-    def moderate(self, pid: str, mid: str, action: str) -> Payload:
-        with transaction(self.path, write=True) as conn:
-            message = lookup(conn, pid, mid)
-            if action in ("reject", "delete"):
-                conn.execute("DELETE FROM danmaku_messages WHERE id=?", (mid,))
-                return {"type": "DANMAKU_REMOVED", "messageId": mid, "status": message["status"]}
-            event = "DANMAKU_UPDATED"
-            if action == "approve" and message["status"] == "pending":
-                conn.execute("UPDATE danmaku_messages SET status='approved' WHERE id=?", (mid,))
-                event = "DANMAKU_NEW"
-            elif action in ("pin", "unpin"):
-                if message["status"] != "approved":
-                    raise ServiceError("请先通过审核再置顶")
-                if action == "pin":
-                    conn.execute("UPDATE danmaku_messages SET pinned=0 WHERE project_id=? AND pinned=1", (pid,))
-                conn.execute("UPDATE danmaku_messages SET pinned=? WHERE id=?", (action == "pin", mid))
-            return {"type": event, "message": lookup(conn, pid, mid)}
+    def check_sender(self, conn: Connection, pid: str, sender: str) -> None:
+        query = "SELECT 1 FROM danmaku_mutes WHERE project_id=? AND sender_id=?"
+        if conn.execute(query, (pid, sender)).fetchone():
+            raise ServiceError("您已被主持人禁言", 403)
+        self.check_rate(pid, sender)
 
-    def clear(self, pid: str) -> None:
+    def moderate(self, pid: str, mid: str, action: Action, user: Payload) -> Payload:
         with transaction(self.path, write=True) as conn:
-            require_project(conn, pid)
+            require_project(conn, pid, user)
+            message = lookup(conn, pid, mid)
+            return apply_moderation(conn, pid, message, action)
+
+    def clear(self, pid: str, user: Payload) -> None:
+        with transaction(self.path, write=True) as conn:
+            require_project(conn, pid, user)
             conn.execute("DELETE FROM danmaku_messages WHERE project_id=?", (pid,))
+
+
+def apply_moderation(conn: Connection, pid: str, message: Payload, action: Action) -> Payload:
+    mid = message["id"]
+    if action in ("mute", "unmute"):
+        if not message["senderId"]:
+            raise ServiceError("此弹幕没有可识别的发送人")
+        query = ("INSERT OR IGNORE INTO danmaku_mutes VALUES(?,?)" if action == "mute"
+                 else "DELETE FROM danmaku_mutes WHERE project_id=? AND sender_id=?")
+        conn.execute(query, (pid, message["senderId"]))
+        return {"type": "DANMAKU_UPDATED", "message": message}
+    if action in ("reject", "delete"):
+        conn.execute("DELETE FROM danmaku_messages WHERE id=?", (mid,))
+        return {"type": "DANMAKU_REMOVED", "messageId": mid, "status": message["status"]}
+    event = "DANMAKU_UPDATED"
+    if action == "approve" and message["status"] == "pending":
+        conn.execute("UPDATE danmaku_messages SET status='approved' WHERE id=?", (mid,))
+        event = "DANMAKU_NEW"
+    elif action in ("pin", "unpin"):
+        if message["status"] != "approved":
+            raise ServiceError("请先通过审核再置顶")
+        if action == "pin":
+            conn.execute("UPDATE danmaku_messages SET pinned=0 WHERE project_id=? AND pinned=1", (pid,))
+        conn.execute("UPDATE danmaku_messages SET pinned=? WHERE id=?", (action == "pin", mid))
+    return {"type": event, "message": lookup(conn, pid, mid)}

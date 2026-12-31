@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from .accounts import login_admin
 
 REV = "X-Workspace-Revision"
 SOURCE = {"X-Source-Id": "console"}
@@ -17,6 +18,7 @@ SOURCE = {"X-Source-Id": "console"}
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     with TestClient(create_app(Settings(db_path=tmp_path / "live.db", static_dir=tmp_path))) as api:
+        login_admin(api)
         yield api
 
 

@@ -34,9 +34,6 @@ import {
   Radio,
   Monitor,
   SlidersHorizontal,
-  User,
-  Settings,
-  LogOut,
   Lock,
 } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
@@ -60,9 +57,13 @@ import {
   duplicateStudioProject,
   isCustomPageStage,
   isHorseRaceStage,
+  isRedPacketStage,
   isNumberGuessStage,
   isPrizeEligibleStage,
 } from '../../types/studio';
+import { useAccount } from '../../services/useAccount';
+import { StudioLoginGate } from './StudioLoginGate';
+import { StudioAccountMenu, type StudioAccount } from './StudioAccountMenu';
 import { useWorkspace } from '../../services/useWorkspace';
 import { StudioProjectionModal } from './StudioProjectionModal';
 import { NewProjectModal } from './NewProjectModal';
@@ -223,10 +224,28 @@ const ScrollingActivityTitle: React.FC<{ text: string }> = ({ text }) => {
 };
 
 export const OrchestratorStudioApp: React.FC = () => {
+  const { user, checking, accept, error, refresh, signOut } = useAccount();
+  if (checking) return <div className="grid min-h-screen place-items-center bg-[#130e28] text-white">正在验证登录状态…</div>;
+  if (!user) return <StudioLoginGate onSuccess={accept} retry={refresh} error={error} />;
+  return (
+    <>
+      {error && <button role="alert" onClick={refresh} className="fixed top-16 right-5 z-[250] rounded-lg bg-rose-950 p-3 text-sm text-white">
+        {error} · 重试
+      </button>}
+      <SignedInStudio key={user.id + user.role} user={user} refresh={refresh} signOut={signOut} />
+    </>
+  );
+};
+
+const SignedInStudio: React.FC<StudioAccount> = ({ user, refresh, signOut }) => {
   const state = useWorkspace();
+  const account = { user, refresh, signOut: async () => { await state.flush(); await signOut(); } };
   if (!state.workspace?.projects.length) {
     return (
       <div className="flex min-h-screen items-center justify-center gap-3 bg-violet-50 text-violet-950">
+        {(state.workspace || state.warning) && (
+          <div className="absolute top-4 right-5 rounded-xl bg-violet-950"><StudioAccountMenu {...account} /></div>
+        )}
         {state.warning || (state.workspace ? '暂无活动' : '正在加载活动…')}
         {state.warning && <button onClick={state.retry}>重试</button>}
         {state.workspace && (
@@ -241,14 +260,15 @@ export const OrchestratorStudioApp: React.FC = () => {
       </div>
     );
   }
-  return <StudioEditor {...state} workspace={state.workspace} />;
+  return <StudioEditor {...state} account={account} workspace={state.workspace} />;
 };
 
 type EditorProps = ReturnType<typeof useWorkspace> & {
+  account: StudioAccount;
   workspace: NonNullable<ReturnType<typeof useWorkspace>['workspace']>;
 };
 
-const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, warning, retry, flush, activate }) => {
+const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWorkspace, warning, retry, flush, activate }) => {
   const { projects, activeId: activeProjectId } = workspace;
 
   const setProjects = (updater: React.SetStateAction<StudioProjectState[]>) => {
@@ -270,8 +290,6 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
   // New project modal, global prize pool modal & account settings menu
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [prizePoolOpen, setPrizePoolOpen] = useState(false);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   // Rule 10: Global delete confirmation state
   const [pendingDelete, setPendingDelete] = useState<{
@@ -324,13 +342,10 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
       ) {
         setHoveredPreview(null);
       }
-      if (accountMenuOpen && accountMenuRef.current && !accountMenuRef.current.contains(target)) {
-        setAccountMenuOpen(false);
-      }
     };
     window.addEventListener('mousedown', onOutsideClick);
     return () => window.removeEventListener('mousedown', onOutsideClick);
-  }, [hoveredPreview, accountMenuOpen]);
+  }, [hoveredPreview]);
 
   const updateCurrentProject = (updater: (prev: StudioProjectState) => StudioProjectState) => {
     setProjects((list) =>
@@ -459,6 +474,9 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
       return '独立自定义画布 · 自由图文排版';
     }
 
+    if (isRedPacketStage(st)) {
+      return `${settings?.redPacketRounds?.length || 3} 轮红包雨 · 每轮倒数 3 秒 · 全场手气榜`;
+    }
     if (isHorseRaceStage(st)) {
       return `发令倒数 3 秒 · 竞速 ${settings?.countdownSec ?? 30} 秒 · 取前 ${st.quota} 名`;
     }
@@ -944,63 +962,7 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
           </div>
         </div>
 
-        {/* Right Zone: Account Settings Badge & Floating Menu */}
-        <div ref={accountMenuRef} className="relative flex shrink-0 items-center">
-          <button
-            type="button"
-            onClick={() => setAccountMenuOpen((v) => !v)}
-            aria-haspopup="menu"
-            aria-expanded={accountMenuOpen}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-2.5 text-[13px] font-medium whitespace-nowrap text-white transition hover:border-white/50 hover:bg-white/18"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-300 text-[#2B1F52]">
-              <User className="h-3.5 w-3.5" />
-            </span>
-            <span className="hidden xl:inline">账号设置</span>
-          </button>
-
-          {accountMenuOpen && (
-            <div
-              role="menu"
-              className="absolute top-12 right-0 z-[110] w-[220px] overflow-hidden rounded-xl border border-violet-200 bg-white whitespace-normal text-slate-900 shadow-2xl"
-            >
-              <div className="border-b border-violet-100 bg-[#F5F2FC] px-4 py-3">
-                <div className="text-[14px] font-bold text-[#2B1F52]">活动管理员</div>
-                <div className="mt-0.5 text-[13px] text-slate-500">星燃现场 · 专业版</div>
-              </div>
-              <div className="p-1.5 text-[13px]">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => setAccountMenuOpen(false)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left font-medium text-slate-700 hover:bg-violet-50 hover:text-[#2B1F52]"
-                >
-                  <Settings className="h-4 w-4 text-violet-600" />
-                  账号与安全设置
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => setAccountMenuOpen(false)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left font-medium text-slate-700 hover:bg-violet-50 hover:text-[#2B1F52]"
-                >
-                  <Crown className="h-4 w-4 text-amber-500" />
-                  会员权益中心
-                </button>
-                <div className="my-1 border-t border-slate-100" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => setAccountMenuOpen(false)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  退出登录
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <StudioAccountMenu {...account} />
       </header>
 
       {/* Publish Confirmation Toast */}
@@ -1048,28 +1010,16 @@ const StudioEditor: React.FC<EditorProps> = ({ workspace, update: setWorkspace, 
             onUpdateStatus={(status) => handleUpdateProjectStatus(project.id, status)}
             onToggleStageEnabled={(uid, enabled) => updateStage(uid, { enabled })}
             onUpdateLiveState={handleUpdateLiveState}
-            onUpdateStageRounds={(uid, nextRounds) =>
-              updateCurrentProject((prev) => ({
-                ...prev,
-                stages: prev.stages.map((st) => {
-                  if (st.uid !== uid) return st;
-                  const baseSettings =
-                    st.settings ??
-                    createDefaultStageSettings(st, prev.prizePool, prev.roster.fields);
-                  const totalQuota = nextRounds.reduce((s, r) => s + Math.max(1, r.winnerCount), 0);
-                  return {
-                    ...st,
-                    prizeLevel: `${nextRounds.length} 轮开奖`,
-                    quota: totalQuota,
-                    settings: {
-                      ...baseSettings,
-                      rollRounds: nextRounds,
-                      rounds: nextRounds.length,
-                    },
-                  };
-                }),
-              }))
-            }
+            onAllowRepeat={(uid) => updateCurrentProject(prev => ({
+              ...prev,
+              stages: prev.stages.map(st => st.uid !== uid ? st : {
+                ...st, settings: {
+                  ...(st.settings ?? createDefaultStageSettings(st, prev.prizePool, prev.roster.fields)),
+                  rollRounds: st.settings?.rollRounds,
+                  repeatWinPolicy: 'allow',
+                },
+              }),
+            }))}
             onOpenProjection={(seqIdx) => {
               setPreviewIdx(seqIdx);
               setPreviewOpen(true);

@@ -1,9 +1,12 @@
+import { mutePacketSound, unlockPacketSound } from '../../utils/redPacketSound';
+import { RedPacketStageView } from '../../games/redPacketPlugin';
+import { useRedPacket } from '../../services/useRedPacket';
 import { muteRaceSound, unlockRaceSound } from '../../utils/raceSound';
 import { HorseRaceStageView, RaceClock } from '../../games/horseRacePlugin';
 import { useRace } from '../../services/useRace';
 import { muteGuessSound, unlockGuessSound } from '../../utils/guessSound';
 import { useGuessStage } from '../../services/useGuess';
-import { getProject } from '../../services/apiClient';
+import { getDisplayProject } from '../../services/apiClient';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Maximize, Minimize } from 'lucide-react';
 import { useProject } from '../../services/useProject';
@@ -14,18 +17,15 @@ import {
   getProjectAllLiveWinners,
   getUnifiedLotteryPool,
   isCustomPageStage,
-  isHorseRaceStage,
-  isNumberGuessStage,
-  isRollingLotteryStage,
   resolveScreenCanvasConfig,
 } from '../../types/studio';
-import { resolveStageRounds } from '../../games/registry';
+import { detectStageGameKind, resolveStageRounds } from '../../games/registry';
 import { RollingLotteryStageView } from '../../games/rollLotteryPlugin';
 import {
   NumberGuessStageView,
   GuessClock,
 } from '../../games/numberGuessPlugin';
-import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
+import { JoinCode, LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
 
 interface DisplayOutputViewProps {
   projectId: string;
@@ -36,7 +36,7 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   projectId,
   initialScreenId,
 }) => {
-  const { project, error, rollingFrame } = useProject(projectId, getProject);
+  const { project, error, rollingFrame } = useProject(projectId, getDisplayProject);
   const [selectedScreenId, setSelectedScreenId] = useState<string>(
     initialScreenId || 'screen-main'
   );
@@ -75,19 +75,22 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
   const isCurrentCustom = Boolean(
     isMain && currentSeqStage && isCustomPageStage(currentSeqStage) && currentSeqStage.customScreen
   );
-  const isCurrentRace = Boolean(currentSeqStage?.enabled && !isCurrentCustom && isHorseRaceStage(currentSeqStage));
-  const isCurrentRolling = Boolean(
-    isMain && currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isRollingLotteryStage(currentSeqStage)
-  );
-  const isCurrentNumberGuess = Boolean(
-    isMain && currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isNumberGuessStage(currentSeqStage)
-  );
+  const game = detectStageGameKind(currentSeqStage?.enabled && !isCurrentCustom ? currentSeqStage : null);
+  const isPacket = game === 'red-packet-rain';
+  const isCurrentRace = game === 'shake-horse';
+  const isCurrentRolling = game === 'roll-lottery';
+  const isCurrentNumberGuess = game === 'number-guess';
 
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundGame, setSoundGame] = useState<typeof game | null>(null);
+  const soundEnabled = soundGame === game;
+  const packets = useRedPacket(projectId, isPacket && currentSeqStage ? currentSeqStage.uid : '');
   const race = useRace(projectId, isCurrentRace && currentSeqStage ? currentSeqStage.uid : '');
   const guess = useGuessStage(projectId, isCurrentNumberGuess && currentSeqStage ? currentSeqStage.uid : '');
 
-  useEffect(() => () => { muteGuessSound(); muteRaceSound(); }, []);
+  useEffect(() => {
+    setSoundGame(null);
+    return () => { muteGuessSound(); muteRaceSound(); mutePacketSound(); };
+  }, [game]);
 
   if (!project || !activeScreen) {
     return (
@@ -145,6 +148,10 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
 
   if (isMain && project.status === 'ended') {
     liveStageContent = <div className="grid h-full place-items-center text-3xl font-black text-amber-200">本场活动已结束</div>;
+  } else if (isPacket) {
+    liveStageContent = packets.snapshot ? (
+      <RedPacketStageView snapshot={packets.snapshot} soundEnabled={soundEnabled} joinCode={<JoinCode id={projectId} />} />
+    ) : <button onClick={packets.reload}>{packets.error ? `${packets.error} · 重试` : '同步红包雨中…'}</button>;
   } else if (isCurrentRace) {
     liveStageContent = race.snapshot ? (
       <HorseRaceStageView key={race.snapshot.stageUid} snapshot={race.snapshot} overtake={race.overtake}
@@ -236,12 +243,14 @@ export const DisplayOutputView: React.FC<DisplayOutputViewProps> = ({
         </LiveDanmakuProvider>
       </div>
 
-      {project.status !== 'ended' && (isCurrentNumberGuess || isCurrentRace) && <>
+      {project.status !== 'ended' && (isPacket || isCurrentNumberGuess || isCurrentRace) && <>
         {guess.pulseSeq > 0 && <i key={guess.pulseSeq} className="guess-edge fixed inset-0 z-40" />}
         <button type="button" aria-pressed={soundEnabled} onClick={() => {
-          if (soundEnabled) { muteGuessSound(); muteRaceSound(); }
-          else { unlockGuessSound(); unlockRaceSound(); }
-          setSoundEnabled(!soundEnabled);
+          if (soundEnabled) { muteGuessSound(); muteRaceSound(); mutePacketSound(); }
+          else if (isPacket) unlockPacketSound();
+          else if (isCurrentRace) unlockRaceSound();
+          else unlockGuessSound();
+          setSoundGame(soundEnabled ? null : game);
         }} className={`fixed bottom-4 right-4 z-50 rounded-full border px-4 py-2 text-sm font-bold shadow-xl backdrop-blur-md transition ${soundEnabled
           ? 'border-amber-200/60 bg-amber-300 text-violet-950' : 'border-white/30 bg-slate-950/75 text-white hover:bg-violet-800'}`}>
           {soundEnabled ? '🔊 现场音效 开' : '🔇 现场音效 关'}

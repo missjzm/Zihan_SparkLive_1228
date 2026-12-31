@@ -1,4 +1,5 @@
 import type { GeneratedEventPlan, StructuredAiInput } from '../data/aiPlanner';
+import type { RedPacketState, RedPacketRound, PacketRank, PacketPlayer } from '../types/studio';
 import type { RaceEntry, RaceStageRuntimeState, GuessPhase, GuessStageRuntimeState, GuessSubmissionRecord, DanmakuAuditMode, ParticipantRecord, RosterJoinMode, ScanAuthMode, StudioProjectState } from '../types/studio';
 
 type Env = { VITE_API_BASE_URL?: string; BASE_URL?: string };
@@ -21,11 +22,16 @@ export const errorText = (error: unknown) =>
 async function request(path: string, options?: RequestInit) {
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), options);
+    const headers = new Headers(options?.headers);
+    if (studioAccount && (!path.startsWith('/auth/') || path.startsWith('/auth/users'))) headers.set('X-Studio-Account', studioAccount);
+    response = await fetch(apiUrl(path), { ...options, headers, credentials: 'include' });
   } catch {
     throw new ApiError('无法连接星燃服务，请检查网络和后端运行状态', 0);
   }
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/login' && path !== '/auth/me') {
+      window.dispatchEvent(new Event('sparklive:expired'));
+    }
     const body = await response.json().catch(() => null);
     const detail = typeof body?.detail === 'string' ? body.detail : `请求失败（${response.status}）`;
     throw new ApiError(detail, response.status);
@@ -73,6 +79,7 @@ export async function workspaceRequest(save?: { data: Workspace; revision: strin
   return { data, revision: res.headers.get('X-Workspace-Revision')! };
 }
 
+export const getDisplayProject = (id: string) => json<StudioProjectState>(projectPath(id) + '?view=display');
 export const getProject = (id: string) => json<StudioProjectState>(projectPath(id));
 interface JoinInfo extends Pick<StudioProjectState, 'id' | 'title' | 'status'> {
   joinMode: RosterJoinMode;
@@ -84,7 +91,9 @@ interface JoinInfo extends Pick<StudioProjectState, 'id' | 'title' | 'status'> {
   danmakuEnabled: boolean;
   hasNumberGuess: boolean;
   hasHorseRace: boolean;
-  activeGame: 'race' | 'guess' | null;
+  hasRedPacket: boolean;
+  redPacketStageUid?: string;
+  activeGame: 'red-packet' | 'race' | 'guess' | null;
   danmakuAuditMode: DanmakuAuditMode;
 }
 
@@ -108,7 +117,7 @@ export function joinProject(id: string, data: {
   excelQuery?: string;
 }) {
   return json<Joined>(
-    `${projectPath(id)}/join`, data
+    `${projectPath(id)}/join/verify`, data
   );
 }
 
@@ -279,4 +288,77 @@ export function sendShakes(id: string, uid: string, identity: Joined, delta: num
       avatarText: Array.from(identity.displayName)[0], avatarColor: identity.avatarColor, delta, goAt, expectedScore,
     },
   );
+}
+
+export type AccountRole = 'admin' | 'user';
+export interface Account {
+  id: string;
+  username: string;
+  displayName: string;
+  role: AccountRole;
+  active: boolean;
+  createdAt: number;
+}
+export interface ManagedUser extends Account { projectCount: number }
+export interface Credentials { username: string; password: string }
+export interface NewUser extends Credentials { displayName: string; role: AccountRole; seedSample: boolean }
+export type UserPatch = Partial<Pick<Account, 'displayName' | 'role' | 'active'> & { password: string }>;
+interface Session { user: Account; token: string }
+
+let studioAccount = '';
+export function bindStudioAccount(user: Account | null) {
+  studioAccount = user ? user.id + '/' + user.role : '';
+}
+export const roleLabel = (role: AccountRole) => role === 'admin' ? '管理员' : '普通用户';
+export const fetchCurrentUser = () => json<Account>('/auth/me');
+export const loginAccount = (data: Credentials) => json<Session>('/auth/login', data);
+export const registerAccount = (data: Credentials & { displayName: string }) => json<Session>('/auth/register', data);
+export const logoutAccount = () => request('/auth/logout', { method: 'POST' });
+export const listUsers = () => json<ManagedUser[]>('/auth/users');
+export const createUser = (data: NewUser) => json<ManagedUser>('/auth/users', data);
+export async function updateUser(id: string, data: UserPatch): Promise<ManagedUser> {
+  const res = await request('/auth/users/' + encodeURIComponent(id), {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  });
+  return res.json();
+}
+
+export interface PacketPersonal {
+  myRoundCount: number;
+  myRoundCents: number;
+  myTotalCount: number;
+  myTotalCents: number;
+}
+
+export interface RedPacketSnapshot extends RedPacketState, Partial<PacketPersonal> {
+  stageUid: string;
+  serverNow: number;
+  updatedAt: number;
+  currentRound: RedPacketRound;
+  recentGrabs: (PacketPlayer & { id: string; isLucky: boolean; createdAt: number })[];
+  roundLeaderboard: PacketRank[];
+  overallLeaderboard: PacketRank[];
+}
+
+export type PacketAction = 'start' | 'stop' | 'next-round' | 'select-round' | 'reset';
+export type PacketReward = RedPacketSnapshot & PacketPersonal & { id: string; amountCents: number; isLucky: boolean };
+const packetPath = (id: string, uid: string) => `${projectPath(id)}/stages/${encodeURIComponent(uid)}/red-packet`;
+
+export const getRedPacket = (id: string, uid: string, sender: string) =>
+  json<RedPacketSnapshot>(packetPath(id, uid) + (sender ? '?sender_id=' + encodeURIComponent(sender) : ''));
+
+export const grabRedPacket = (id: string, snapshot: RedPacketSnapshot, identity: Joined) =>
+  json<PacketReward>(packetPath(id, snapshot.stageUid) + '/grab', {
+    senderId: identity.participantId, senderName: identity.displayName, avatarColor: identity.avatarColor,
+    roundId: snapshot.currentRound.id, goAt: snapshot.goAt,
+  });
+
+export async function controlRedPacket(id: string, uid: string, action: PacketAction,
+  options: { roundIndex?: number; autoStart?: boolean }) {
+  const response = await request(packetPath(id, uid) + '/' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Source-Id': sourceId },
+    body: JSON.stringify(options),
+  });
+  const data: { snapshot: RedPacketSnapshot; redPacketState: RedPacketState; updatedAt: number } = await response.json();
+  return { ...data, revision: response.headers.get('X-Workspace-Revision')! };
 }

@@ -46,8 +46,8 @@ export const RollingLotteryStageView: React.FC<RollingLotteryStageViewProps> = (
   const shownCards: ParticipantRecord[] = isRolling
     ? eligiblePool.length > 0
       ? Array.from(
-          { length: targetWinnerCount },
-          (_, i) => eligiblePool[(rollTick * 3 + i * 2) % eligiblePool.length]
+          { length: Math.min(targetWinnerCount, eligiblePool.length) },
+          (_, i) => eligiblePool[(rollTick + i) % eligiblePool.length]
         )
       : []
     : hasLockedCurrentRound
@@ -77,7 +77,7 @@ export const RollingLotteryStageView: React.FC<RollingLotteryStageViewProps> = (
           }`}
         >
           {isRolling
-            ? `滚动中 · ${targetWinnerCount} 人`
+            ? `滚动中 · ${shownCards.length} 人`
             : hasLockedCurrentRound
               ? `已开奖 · ${lockedWinners.length} 人`
               : `待开始 · ${targetWinnerCount} 人`}
@@ -177,6 +177,11 @@ export const RollingLotteryStageView: React.FC<RollingLotteryStageViewProps> = (
         )}
       </div>
 
+      {!isRolling && !hasLockedCurrentRound && !eligiblePool.length && (
+        <div role="status" className="shrink-0 rounded-xl border border-rose-300 bg-rose-950/90 px-4 py-2 text-sm font-bold text-rose-100">
+          暂无剩余可抽人员，请在控制台允许重复中奖或补充名单
+        </div>
+      )}
       {hasLockedCurrentRound && (
         <div className="shrink-0 rounded-full bg-white/15 px-3.5 py-0.5 text-[13px] font-medium text-amber-100">
           恭喜获得「{currentRound.prizeName}」
@@ -193,6 +198,8 @@ interface RollingLotteryConsoleBarProps {
   isRolling: boolean;
   confirmingRoll: boolean;
   eligibleCount: number;
+  poolSize: number;
+  onAllowRepeat: () => void;
   canGoNextRound: boolean;
   canAdvanceNextStage: boolean;
   onSelectRound: (roundId: string) => void;
@@ -210,6 +217,8 @@ export const RollingLotteryConsoleBar: React.FC<RollingLotteryConsoleBarProps> =
   isRolling,
   confirmingRoll,
   eligibleCount,
+  poolSize,
+  onAllowRepeat,
   canGoNextRound,
   canAdvanceNextStage,
   onSelectRound,
@@ -222,10 +231,17 @@ export const RollingLotteryConsoleBar: React.FC<RollingLotteryConsoleBarProps> =
   const currentRoundWinners = stageWinnersMap[currentRound.id] ?? [];
   const hasLockedCurrentRound = !isRolling && currentRoundWinners.length > 0;
 
+  const empty = eligibleCount === 0;
+  const short = eligibleCount < Math.max(1, currentRound.winnerCount);
   return (
-    <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-violet-200 bg-white px-4 py-3 whitespace-nowrap shadow-xs">
+    <div className="space-y-2 rounded-2xl border border-violet-200 bg-white px-4 py-3 shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 overflow-x-auto whitespace-nowrap">
       <div className="flex shrink-0 items-center gap-2">
         <span className="text-[13px] font-bold text-[#2B1F52]">滚动抽奖控场</span>
+        <span role="status" className={`rounded-full px-3 py-1 text-sm font-bold ${empty
+          ? 'bg-red-600 text-white' : short ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`}>
+          {empty ? '可抽 0 人' : short ? `仅剩 ${eligibleCount} 人，不足本轮名额` : `剩余可抽 ${eligibleCount} 人`}
+        </span>
         <div className="flex items-center gap-1.5">
           {rounds.map((r) => {
             const won = (stageWinnersMap[r.id] ?? []).length;
@@ -327,6 +343,16 @@ export const RollingLotteryConsoleBar: React.FC<RollingLotteryConsoleBarProps> =
           </button>
         )}
       </div>
+    </div>
+    {empty && !hasLockedCurrentRound && !isRolling && (
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">
+        <span>{poolSize ? '名单已全部中奖。也可切回上一轮重抽、重置全部轮次或补充名单。'
+          : '名单为空，请先在「人员管理」补充名单或邀请观众签到。'}</span>
+        <button type="button" onClick={onAllowRepeat} className="rounded-lg bg-red-600 px-3 py-2 font-bold text-white">
+          本环节允许重复中奖
+        </button>
+      </div>
+    )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { createContext, memo, useContext, type ComponentProps, type ReactNode } from 'react';
+import { isRedPacketStage } from '../../types/studio';
 import { useDanmaku } from '../../services/useDanmaku';
 import { buildQrMatrix } from '../../utils/joinQr';
 import { LiveDanmakuStageOverlay } from './LiveDanmakuStageOverlay';
@@ -20,7 +21,7 @@ export function useLiveDanmaku() {
   return feed;
 }
 
-const JoinCode = memo(function JoinCode({ id }: { id: string }) {
+export const JoinCode = memo(function JoinCode({ id }: { id: string }) {
   const url = new URL(window.location.href);
   url.search = '';
   url.hash = '';
@@ -68,6 +69,12 @@ function LiveOverlay({ config }: Pick<Props, 'config'>) {
 }
 
 export function LiveDanmakuCanvas({ projectId, ...props }: Props) {
+  if (props.stage?.enabled && isRedPacketStage(props.stage) && props.liveStageContent) {
+    return <div className="grid w-full overflow-hidden bg-rose-950 text-amber-100"
+      style={{ aspectRatio: props.config.aspect === '32:9' ? '32/9' : '16/9' }}>
+      {props.liveStageContent}
+    </div>;
+  }
   return (
     <ScreenCanvasRenderer {...props} joinCode={<JoinCode id={projectId} />}
       liveDanmaku={(rows) => <LiveDanmakuList rows={rows} />}

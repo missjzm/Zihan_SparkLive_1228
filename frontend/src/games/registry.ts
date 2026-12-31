@@ -6,16 +6,18 @@ import {
   RosterFieldDef,
   StudioStage,
   isHorseRaceStage,
+  isRedPacketStage,
   isNumberGuessStage,
   isRollingLotteryStage,
   makePrizeThumbSvg,
 } from '../types/studio';
 import { formatRosterFieldValue } from '../utils/rosterExcel';
 
-export type BuiltinGameKind = 'roll-lottery' | 'number-guess' | 'shake-horse' | 'generic';
+export type BuiltinGameKind = 'roll-lottery' | 'number-guess' | 'shake-horse' | 'red-packet-rain' | 'generic';
 
 export function detectStageGameKind(stage: StudioStage | null): BuiltinGameKind {
   if (!stage) return 'generic';
+  if (isRedPacketStage(stage)) return 'red-packet-rain';
   if (isHorseRaceStage(stage)) return 'shake-horse';
   if (isRollingLotteryStage(stage)) return 'roll-lottery';
   if (isNumberGuessStage(stage)) return 'number-guess';

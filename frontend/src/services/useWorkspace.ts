@@ -79,6 +79,7 @@ export function useWorkspace() {
   const local = useRef<Workspace | null>(null);
   const handoff = useRef('');
   const queue = useRef(Promise.resolve());
+  const mounted = useRef(false);
 
   const update = useCallback((edit: Update, committedRevision?: string) => {
     if (!local.current || !server.current) return;
@@ -98,6 +99,7 @@ export function useWorkspace() {
 
   const sync = useCallback((save: boolean) => {
     const task = queue.current.then(async () => {
+      if (!mounted.current) return;
       const base = server.current;
       const data = local.current;
       if (save && (!hydratedFromServerRef.current || !data || !base || base.data === data)) return;
@@ -108,9 +110,11 @@ export function useWorkspace() {
         next = base && pending ? await saveWorkspace(base, pending) : await workspaceRequest();
       } catch (err) {
         if (!(err instanceof ApiError && err.status === 409 && pending)) throw err;
+        if (!mounted.current) return;
         next = await workspaceRequest();
         conflict = true;
       }
+      if (!mounted.current) return;
       if (!save && base && Number(base.revision) >= Number(next.revision)) return;
       if (base) reuseProjects(base.data, next.data);
       const original = pending && !conflict ? pending : base?.data;
@@ -137,7 +141,7 @@ export function useWorkspace() {
   }, [update, flush]);
 
   const isDirty = useCallback(() => Boolean(local.current && local.current !== server.current?.data), []);
-  useWorkspaceEvents(sync, isDirty);
+  useWorkspaceEvents(sync, isDirty, mounted);
 
   useEffect(() => {
     if (!hydratedFromServerRef.current || workspace === server.current?.data) return;
@@ -148,11 +152,13 @@ export function useWorkspace() {
   return { workspace, update, activate, flush, warning, retry: () => sync(isDirty()) };
 }
 
-function useWorkspaceEvents(sync: (save: boolean) => Promise<void>, isDirty: () => boolean) {
+function useWorkspaceEvents(
+  sync: (save: boolean) => Promise<void>, isDirty: () => boolean, mounted: { current: boolean }
+) {
   useEffect(() => {
     const reload = () => { void sync(false); };
-    let mounted = true;
-    queueMicrotask(() => { if (mounted) reload(); });
+    mounted.current = true;
+    const initial = window.setTimeout(reload, 0);
     const close = subscribeScreenSync((msg) => {
       if (msg.type === 'PROJECT_UPDATED') reload();
     }, reload);
@@ -165,9 +171,10 @@ function useWorkspaceEvents(sync: (save: boolean) => Promise<void>, isDirty: () 
     };
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
-      mounted = false;
+      mounted.current = false;
+      window.clearTimeout(initial);
       close();
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, [sync, isDirty]);
+  }, [sync, isDirty, mounted]);
 }

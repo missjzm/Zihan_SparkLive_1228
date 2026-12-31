@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Menu, X, LogOut, ExternalLink } from 'lucide-react';
+import { roleLabel, type Account } from '../services/apiClient';
 import { BrandLogo } from './BrandLogo';
 
 interface TopBarProps {
-  currentUser: string | null;
+  currentUser: Account | null;
   onOpenLogin: () => void;
   onOpenRegister: () => void;
   onOpenOrchestrator: () => void;
@@ -63,7 +64,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {currentUser ? (
             <div className="flex items-center gap-2 rounded-full border border-purple-200/20 bg-white/[0.06] py-1 pr-2 pl-3 text-xs">
-              <span className="max-w-[96px] truncate font-medium text-white">{currentUser}</span>
+              <span className="max-w-[96px] truncate font-medium text-white">{currentUser.displayName}</span>
+              <span className="hidden text-amber-200 sm:inline">{roleLabel(currentUser.role)}</span>
               <button
                 onClick={onLogout}
                 title="退出登录"

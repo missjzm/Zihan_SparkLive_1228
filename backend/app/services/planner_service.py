@@ -4,7 +4,7 @@ import re
 from uuid import uuid4
 
 from ..schemas import GeneratedEventPlan, PlannedStage, StructuredAiInput
-from .workspace_service import ServiceError
+from .project_store import ServiceError
 
 COUNTS = {"50 人以内": 35, "50 – 200 人": 150, "200 – 500 人": 350, "500 人以上": 600}
 SCREENS = {

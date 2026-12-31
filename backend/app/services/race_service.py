@@ -11,7 +11,7 @@ from ..db import transaction
 from ..schemas import Payload
 from .join_service import current_stage, enabled_race
 from .lottery_service import excluded_ids
-from .workspace_service import ServiceError, load, meta, now_ms, save
+from .project_store import ServiceError, load, revision, now_ms, save
 
 Action = Literal["start", "finish", "reset"]
 Scope = tuple[str, str]
@@ -207,16 +207,16 @@ class RaceService:
                 return {"hasStage": False, "isCurrentStage": False, "serverNow": now_ms()}
             return snapshot(conn, project, stage, sender.strip())
 
-    def control(self, pid: str, uid: str, action: Action) -> tuple[Payload, str, bool]:
+    def control(self, pid: str, uid: str, action: Action, user: Payload) -> tuple[Payload, str, bool]:
         with transaction(self.path, write=True) as conn:
-            project = load(conn, pid)
+            project = load(conn, pid, user)
             stage = find_stage(project, uid)
             before = project["updatedAt"]
             state = transition(conn, project, stage, action)
             self.last_tick.pop((pid, uid), None)
             result = {"updatedAt": project["updatedAt"], "raceState": state,
                       "snapshot": snapshot(conn, project, stage)}
-            return result, meta(conn, "revision"), before != project["updatedAt"]
+            return result, revision(conn, user), before != project["updatedAt"]
 
     def tick(self, conn: Connection, scope: Scope, state: Payload, now: int) -> Optional[Payload]:
         leader = conn.execute(ORDERED + " LIMIT 1", scope).fetchone()["sender_id"]
@@ -268,9 +268,8 @@ class RaceService:
             for pid, in conn.execute("SELECT id FROM projects"):
                 project = load(conn, pid)
                 states = (project.get("liveState") or {}).get("raceStateByStage", {})
-                for uid, state in states.items():
-                    if state.get("phase") == "racing":
-                        result.append((pid, uid, state["endsAt"]))
+                result.extend((pid, uid, state["endsAt"]) for uid, state in states.items()
+                              if state.get("phase") == "racing")
             return result
 
     def expire(self, pid: str, uid: str, deadline: int) -> Optional[Payload]:

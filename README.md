@@ -25,7 +25,15 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 
 跨设备演示时可在可信局域网运行 `FRONTEND_HOST=0.0.0.0 ./start.sh`，主持人须用电脑的局域网地址打开 Studio。发布页二维码使用当前页面的来源生成 `/?join=<项目ID>`，手机访问 127.0.0.1 会指向手机自身。投屏地址为 `/?display=<项目ID>&screen=<屏幕ID>`。
 
-**部署边界**　管理接口没有账户鉴权。加入页只获取表单摘要，但完整项目和工作区接口包含名单及认证配置。接入不可信网络前，需要在网关或服务端实施管理接口鉴权和访问隔离。CORS 只控制浏览器跨域读取。当前实时 Hub 在进程内运行，应使用单个 Uvicorn worker，反向代理须关闭 SSE 缓冲。
+## 工作台账号与公开入口
+
+首次启动或升级旧库时，服务会创建管理员 `admin` 和普通账号 `sparkuser`。请在首次启动前通过环境变量分别设置两个账号的密码。已有账号的密码不会随环境变量变化，后续可在工作台右上角「账号与权限」中重置。对外部署前请替换默认密码，使用 HTTPS，并限制允许携带凭据的跨域来源。
+
+- `?mode=studio` 需要登录。普通用户只能管理自己的活动，管理员可管理全部活动和账号。注册只创建普通用户，附带一场来自内置模板的独立示例活动。
+- 旧库升级只给尚无归属的活动分配账号。盛典和团建示例归 `sparkuser`，峰会示例及其余无主活动归 `admin`。每个账号单独保存当前活动和工作区版本。
+- 浏览器使用有效期 14 天的 HttpOnly Cookie，其他客户端也可以用登录返回的令牌发送 `Authorization: Bearer <token>`。退出登录撤销当前会话，停用或重置密码会撤销该账号的全部会话。
+- 扫码入场、公开互动、独立大屏和 AI 编排可免登录。投屏链接会展示活动内容、上屏姓名和中奖信息，请按公开信息配置展示字段。观众身份仍使用客户端提交的签到 ID。
+- 实时 Hub 在进程内运行，应使用单个 Uvicorn worker，反向代理须关闭 SSE 缓冲。
 
 ## 疯狂摇一摇赛马
 
@@ -42,6 +50,8 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 
 | 名称 | 默认值 | 说明 |
 | --- | --- | --- |
+| `SPARKLIVE_ADMIN_PASSWORD` | 内置演示值 | 初次创建 admin 时读取 |
+| `SPARKLIVE_USER_PASSWORD` | 内置演示值 | 初次创建 sparkuser 时读取 |
 | `DB_PATH` | `backend/sparklive.db` | SQLite 文件，建议使用绝对路径 |
 | `HOST`、`PORT` | `127.0.0.1`、`8000` | 后端监听地址与端口 |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 逗号分隔的前端来源 |
@@ -57,11 +67,15 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 | 方法 | 路径 | 行为 |
 | --- | --- | --- |
 | GET | `/health` | 服务健康检查 |
-| GET、PUT | `/workspace` | 读取或事务替换 `{projects, activeId}`，未提交的项目会被删除 |
+| POST | `/auth/login`、`/auth/register` | 发送用户名、密码，注册可附加 displayName，返回 `{user, token}` 并写入 Cookie |
+| GET、POST | `/auth/me`、`/auth/logout` | GET 查询当前账号，POST 退出当前会话 |
+| GET、POST | `/auth/users` | 管理员列出或创建用户，普通账号默认创建示例，可传 `seedSample: false` 关闭 |
+| PATCH | `/auth/users/{id}` | 管理员更新 displayName、role、active 或 password，至少保留一名启用的管理员 |
+| GET、PUT | `/workspace` | 读取或事务替换 `{projects, activeId}`，当前账号可管理范围内未提交的项目会被删除 |
 | POST | `/workspace/active` | 发送 `{activeId}` 切换活动 |
 | POST | `/projects` | 创建完整 Studio 项目 |
-| GET、PUT、DELETE | `/projects/{id}` | 读取、更新、删除活动。GET 加 `?view=join` 返回加入页摘要 |
-| POST | `/projects/{id}/join` | 根据已保存的加入方式核验名单、活动码、昵称、密码或字段 |
+| GET、PUT、DELETE | `/projects/{id}` | 读取、更新、删除活动。公开视图 `?view=join` 返回入场摘要，`?view=display` 返回脱敏投屏数据 |
+| POST | `/projects/{id}/join/verify` | 根据已保存的加入方式核验名单、活动码、昵称、密码或字段 |
 | POST | `/projects/{id}/stages/{uid}/rounds/{rid}/draw` | 接收 `targetCount` 和可选 `candidateIds` 或 `eligiblePool` |
 | GET | `/projects/{id}/race/active?sender_id=…` | 获取当前赛马、前八、个人排名和领先差值 |
 | GET | `/projects/{id}/race/{uid}?sender_id=…` | 获取指定赛马环节快照，含服务器时间 |
@@ -77,7 +91,7 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 | POST | `/projects/{id}/roster/import` | 解析并保存人员，保留扫码成员和加入配置 |
 | GET | `/projects/{id}/roster/export` | 导出 Excel 名单，有扫码成员时另附可见工作表 |
 | POST | `/ai-planner/generate` | 从 `StructuredAiInput` 生成 `GeneratedEventPlan` |
-| GET | `/realtime/stream?project_id=…` | SSE 订阅，省略项目 ID 订阅全部活动 |
+| GET | `/realtime/events?channel=public&project_id=…` | 公开 SSE 不推送待审弹幕。workspace 和 moderator 订阅校验会话与活动权限，原 /realtime/stream 同样生效 |
 | POST | `/realtime/rolling-frame` | 发送项目、环节、轮次、滚动状态和帧序号 |
 | GET | `/realtime/snapshot?project_id=…` | 获取项目及本进程最近的滚屏帧 |
 
@@ -96,4 +110,4 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 - Studio 完成首次读取后才允许保存，编辑停止 180 毫秒后提交。GET 和 PUT 返回 `X-Workspace-Revision`，Studio 回传该版本并附带 `X-Source-Id`。遇到 409 会重新拉取，合并本地修改再保存。同一数组的并发修改按整个数组处理。直接调用 PUT 时省略版本头表示无条件替换。
 - 竞猜提交单独存入 `guess_submissions`，不修改工作区版本。`GUESS_SUBMISSION` 只推送脱敏动态及统计。`GUESS_STATE` 伴随轮次变更发送，控台根据已提交的版本号更新本地状态。两种事件均只发给 `public` 和 `all` 频道。
 - SSE 还使用 JSON 消息 `PROJECT_UPDATED` 和 `ROLLING_FRAME`，每 15 秒空闲发送心跳。重连时重新读取服务端状态。滚屏帧只用于动画，开奖结果以服务端事务为准。
-- 抽奖从服务端名单取人，客户端只能缩小 ID 范围。按环节策略排除历史中奖者、已揭晓的竞猜赢家和已结算的赛马赢家，人数受候选池和轮次配置双重限制。沿用 Studio 的同轮重抽语义，重抽替换该轮结果，每次都保留独立审计。候选池耗尽返回 400。使用 `secrets.randbelow` 执行 Fisher–Yates 洗牌，审计与中奖名单同时提交。
+- 抽奖从服务端名单取人，客户端只能缩小 ID 范围。按环节策略排除历史中奖者、已揭晓的竞猜赢家和已结算的赛马赢家，人数受候选池和轮次配置双重限制。沿用 Studio 的同轮重抽语义，重抽替换该轮结果，每次都保留独立审计。删除活动后，有抽奖审计记录的 ID 不可复用。候选池耗尽返回 400。使用 `secrets.randbelow` 执行 Fisher–Yates 洗牌，审计与中奖名单同时提交。

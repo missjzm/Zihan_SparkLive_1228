@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Callable, Optional
 
 from ..schemas import Payload
-from .workspace_service import now_ms
+from .project_store import now_ms
+
+
+Guard = Callable[[Optional[str]], Optional[bool]]
 
 
 class RealtimeHub:
@@ -27,11 +30,13 @@ class RealtimeHub:
         kind = message["type"]
         danmaku = kind.startswith("DANMAKU_")
         for queue, (scope, channel) in self.listeners.items():
-            if channel == "workspace" and (danmaku or kind.startswith(("GUESS_", "RACE_"))):
+            if channel == "workspace" and (danmaku or kind.startswith(("GUESS_", "RACE_", "REDPACKET_"))):
                 continue
             if channel == "moderator" and not danmaku:
                 continue
-            if channel == "public" and kind == "DANMAKU_PENDING":
+            if channel == "public" and (kind == "DANMAKU_PENDING" or message.get("source") == "active"
+                                        or message.get("status") == "pending"
+                                        or message.get("message", {}).get("status") == "pending"):
                 continue
             if project_id and scope and scope != project_id:
                 continue
@@ -57,23 +62,32 @@ class RealtimeHub:
                 return
         self.publish({"type": "ROLLING_FRAME", "payload": frame}, pid)
 
-    async def stream(self, project_id: Optional[str], channel: str = "all") -> AsyncIterator[str]:
+    async def stream(self, project_id: Optional[str], channel: str = "all",
+                     guard: Optional[Guard] = None) -> AsyncIterator[str]:
         queue = self.subscribe(project_id, channel)
         try:
-            yield "retry: 2000\n\n"
             if channel != "moderator" and project_id in self.frames:
-                frame = self.frames[project_id]
-                yield encode({"type": "ROLLING_FRAME", "payload": frame})
+                queue.put_nowait({"type": "ROLLING_FRAME", "payload": self.frames[project_id]})
+            yield "retry: 2000\n\n"
             while True:
-                try:
-                    event = await asyncio.wait_for(queue.get(), timeout=15)
-                    if event is None:
-                        return
-                    yield encode(event)
-                except asyncio.TimeoutError:
-                    yield ": keepalive\n\n"
+                event = await next_event(queue)
+                if event is None:
+                    return
+                pid = event.get("projectId") or event.get("payload", {}).get("projectId")
+                allowed = await asyncio.to_thread(guard, pid) if guard else True
+                if allowed is None:
+                    return
+                if allowed:
+                    yield encode(event) if event else ": keepalive\n\n"
         finally:
             self.unsubscribe(queue)
+
+
+async def next_event(queue: asyncio.Queue) -> Optional[Payload]:
+    try:
+        return await asyncio.wait_for(queue.get(), timeout=15)
+    except asyncio.TimeoutError:
+        return {}
 
 
 def encode(event: Payload) -> str:

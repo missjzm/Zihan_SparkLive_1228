@@ -1,3 +1,4 @@
+import { ParticipantRedPacketPanel } from './ParticipantRedPacketPanel';
 import { ParticipantRacePanel } from './ParticipantRacePanel';
 import { ParticipantGuessPanel } from './ParticipantGuessPanel';
 import React, { useState } from 'react';
@@ -108,7 +109,7 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
         </div>
 
         {/* Body */}
-        <div className={joinedInfo && (project.hasNumberGuess || project.hasHorseRace) ? "p-3" : "p-6"}>
+        <div className={joinedInfo && (project.hasNumberGuess || project.hasHorseRace || project.hasRedPacket) ? "p-3" : "p-6"}>
           {joinedInfo ? (
             <div className="space-y-4 text-center">
               <div className="flex items-center justify-center gap-2">
@@ -255,9 +256,10 @@ export const ParticipantJoinView: React.FC<ParticipantJoinViewProps> = ({ projec
   );
 };
 
-type Tab = 'race' | 'guess' | 'wall';
+type Tab = 'red-packet' | 'race' | 'guess' | 'wall';
 function InteractionTabs({ project, identity }: { project: Awaited<ReturnType<typeof getJoinInfo>>; identity: Joined }) {
   const tabs: { id: Tab; text: string }[] = [];
+  if (project.hasRedPacket) tabs.push({ id: 'red-packet', text: '🧧 红包雨' });
   if (project.hasHorseRace) tabs.push({ id: 'race', text: '🏇 疯狂赛马' });
   if (project.hasNumberGuess) tabs.push({ id: 'guess', text: '🎯 数字竞猜' });
   if (project.danmakuEnabled) tabs.push({ id: 'wall', text: '💬 现场弹幕' });
@@ -269,13 +271,16 @@ function InteractionTabs({ project, identity }: { project: Awaited<ReturnType<ty
   const props = { projectId: project.id, identity };
   return (
     <div className="space-y-3">
-      {tabs.length > 1 && <nav className="flex rounded-2xl bg-violet-100/80 p-1 text-violet-900">
+      {tabs.length > 1 && <nav className="flex flex-wrap rounded-2xl bg-violet-100/80 p-1 text-violet-900">
         {tabs.map(tab => <button key={tab.id} aria-pressed={active === tab.id} onClick={() => choose(tab.id)}
           className={`flex-1 whitespace-nowrap rounded-xl py-2.5 text-xs font-bold transition ${active === tab.id ? 'bg-white shadow-sm' : ''}`}>
           {tab.text}
           {project.activeGame === tab.id && <i className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />}
         </button>)}
       </nav>}
+      {active === 'red-packet' && project.redPacketStageUid && (
+        <ParticipantRedPacketPanel key={project.redPacketStageUid} {...props} uid={project.redPacketStageUid} />
+      )}
       {project.hasHorseRace && <div hidden={active !== 'race'}><ParticipantRacePanel {...props} visible={active === 'race'} /></div>}
       {project.hasNumberGuess && <div hidden={active !== 'guess'}><ParticipantGuessPanel {...props} /></div>}
       {project.danmakuEnabled && <div hidden={active !== 'wall'}>

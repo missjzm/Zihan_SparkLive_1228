@@ -9,6 +9,7 @@ from ..services.join_service import join
 router = APIRouter()
 
 
+@router.post("/projects/{project_id}/join/verify")
 @router.post("/projects/{project_id}/join")
 async def participate(request: Request, project_id: str, body: Join) -> Joined:
     state = request.app.state

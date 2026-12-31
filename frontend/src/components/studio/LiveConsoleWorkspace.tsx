@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { RedPacketStageView, RedPacketConsoleBar } from '../../games/redPacketPlugin';
+import { useConsoleRedPacket } from '../../services/useRedPacket';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,9 +23,6 @@ import {
   getProjectAllLiveWinners,
   getUnifiedLotteryPool,
   isCustomPageStage,
-  isHorseRaceStage,
-  isNumberGuessStage,
-  isRollingLotteryStage,
   resolveScreenCanvasConfig,
 } from '../../types/studio';
 import { drawWinners, errorText } from '../../services/apiClient';
@@ -32,7 +31,7 @@ import { HorseRaceConsoleBar, HorseRaceStageView, RaceClock } from '../../games/
 import { useConsoleGuess } from '../../services/useConsoleGuess';
 import { openIndependentScreenWindow } from '../../utils/screenSync';
 import { useRollControl } from '../../games/liveClocks';
-import { resolveStageRounds } from '../../games/registry';
+import { detectStageGameKind, resolveStageRounds } from '../../games/registry';
 import {
   RollingLotteryConsoleBar,
   RollingLotteryStageView,
@@ -42,7 +41,7 @@ import {
   NumberGuessConsoleBar,
   NumberGuessStageView,
 } from '../../games/numberGuessPlugin';
-import { LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
+import { JoinCode, LiveDanmakuCanvas, LiveDanmakuProvider } from './LiveDanmakuCanvas';
 import { LiveConsoleSidebar } from './LiveConsoleSidebar';
 import { HelpHint } from './HelpHint';
 
@@ -56,7 +55,7 @@ export interface LiveConsoleWorkspaceProps {
     drawnAt?: number,
     revision?: string
   ) => void;
-  onUpdateStageRounds?: (uid: string, nextRounds: RollLotteryRoundConfig[]) => void;
+  onAllowRepeat: (uid: string) => void;
   onOpenProjection?: (seqIdx: number) => void;
   onBroadcastNotice?: (message: string) => void;
 }
@@ -65,6 +64,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   project,
   flush,
   onUpdateStatus,
+  onAllowRepeat,
   onToggleStageEnabled,
   onUpdateLiveState,
   onBroadcastNotice,
@@ -94,16 +94,14 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const isCurrentCustom = Boolean(
     currentSeqStage && isCustomPageStage(currentSeqStage) && currentSeqStage.customScreen
   );
-  const isCurrentRace = Boolean(currentSeqStage?.enabled && !isCurrentCustom && isHorseRaceStage(currentSeqStage));
-  const isCurrentRolling = Boolean(
-    currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isRollingLotteryStage(currentSeqStage)
-  );
-  const isCurrentNumberGuess = Boolean(
-    currentSeqStage?.enabled && !isCurrentCustom && !isCurrentRace && isNumberGuessStage(currentSeqStage)
-  );
+  const game = detectStageGameKind(currentSeqStage?.enabled && !isCurrentCustom ? currentSeqStage : null);
+  const isPacket = game === 'red-packet-rain';
+  const isCurrentRace = game === 'shake-horse';
+  const isCurrentRolling = game === 'roll-lottery';
+  const isCurrentNumberGuess = game === 'number-guess';
 
   // Stop transient rolling animation if operator switches active stage
-  useEffect(() => {
+  useLayoutEffect(() => {
     setIsRolling(false);
   }, [activeStageUid, isCurrentRolling]);
 
@@ -187,6 +185,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     }
   };
 
+  const packets = useConsoleRedPacket(project.id, isPacket ? activeStageUid : '', flush, onUpdateLiveState);
   const race = useConsoleRace(project.id, isCurrentRace ? activeStageUid : '', flush, onUpdateLiveState);
   const guess = useConsoleGuess(project.id, isCurrentNumberGuess ? activeStageUid : '', flush, onUpdateLiveState);
   const handleStartGuess = () => void guess.run('start');
@@ -205,14 +204,18 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
     ? !isRolling && currentRoundIdx >= 0 && currentRoundIdx < currentRounds.length - 1
     : safeSeqIdx < sequentialStages.length - 1;
 
+  const selectRollRound = (roundId: string) => {
+    if (isRolling || drawing.current) return;
+    onUpdateLiveState(prev => ({
+      ...prev, selectedRoundByStage: { ...prev.selectedRoundByStage, [activeStageUid]: roundId },
+    }));
+    void flush();
+  };
+
   const handlePrevItem = () => {
     if (isCurrentRolling) {
       if (isRolling || currentRoundIdx <= 0) return;
-      const prevRound = currentRounds[currentRoundIdx - 1];
-      onUpdateLiveState((prev) => ({
-        ...prev,
-        selectedRoundByStage: { ...prev.selectedRoundByStage, [activeStageUid]: prevRound.id },
-      }));
+      selectRollRound(currentRounds[currentRoundIdx - 1].id);
       return;
     }
     if (safeSeqIdx > 0) setActiveSeqIdx(safeSeqIdx - 1);
@@ -221,11 +224,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const handleNextItem = () => {
     if (isCurrentRolling) {
       if (isRolling || currentRoundIdx < 0 || currentRoundIdx >= currentRounds.length - 1) return;
-      const nextRound = currentRounds[currentRoundIdx + 1];
-      onUpdateLiveState((prev) => ({
-        ...prev,
-        selectedRoundByStage: { ...prev.selectedRoundByStage, [activeStageUid]: nextRound.id },
-      }));
+      selectRollRound(currentRounds[currentRoundIdx + 1].id);
       return;
     }
     if (safeSeqIdx < sequentialStages.length - 1) setActiveSeqIdx(safeSeqIdx + 1);
@@ -249,6 +248,11 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
   const handleResetCurrentStage = () => {
     if (!activeStageUid) return;
+    if (isPacket) {
+      void packets.reset();
+      setConfirmResetOpen(false);
+      return;
+    }
     if (isCurrentRace || isCurrentNumberGuess) {
       void (isCurrentRace ? race : guess).run('reset');
       setConfirmResetOpen(false);
@@ -299,6 +303,9 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
         eligiblePool={eligiblePool}
         lockedWinners={currentRoundWinners}
       />
+    ) : isPacket ? (
+      packets.snapshot ? <RedPacketStageView snapshot={packets.snapshot} soundEnabled={false}
+        joinCode={<JoinCode id={project.id} />} /> : <span>同步红包雨中…</span>
     ) : isCurrentRace ? (
       race.snapshot ? <HorseRaceStageView key={activeStageUid} snapshot={race.snapshot}
         overtake={race.overtake} /> : <span>同步赛道中…</span>
@@ -554,6 +561,14 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
             </div>
 
             {/* Modular Game Plugin Operator Bars */}
+            {isPacket && packets.error && (
+              <button className="text-sm text-rose-700" onClick={packets.reload}>{packets.error} · 重新同步</button>
+            )}
+            {isPacket && packets.snapshot && (
+              <RedPacketConsoleBar snapshot={packets.snapshot} control={packets} ended={project.status === 'ended'}
+                hasNext={safeSeqIdx < sequentialStages.length - 1} onNext={markCompleteAndNext}
+                onReset={() => setConfirmResetOpen(true)} />
+            )}
             {isCurrentRace && race.error && (
               <button className="text-sm text-rose-700" onClick={race.reload}>{race.error} · 重新同步</button>
             )}
@@ -588,15 +603,9 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                 eligibleCount={eligiblePool.length}
                 canGoNextRound={canGoNext}
                 canAdvanceNextStage={safeSeqIdx < sequentialStages.length - 1}
-                onSelectRound={(roundId) =>
-                  onUpdateLiveState((prev) => ({
-                    ...prev,
-                    selectedRoundByStage: {
-                      ...prev.selectedRoundByStage,
-                      [activeStageUid]: roundId,
-                    },
-                  }))
-                }
+                poolSize={poolMembers.length}
+                onSelectRound={selectRollRound}
+                onAllowRepeat={() => { onAllowRepeat(activeStageUid); void flush(); }}
                 onRequestResetAll={() => setConfirmResetOpen(true)}
                 onRequestRedrawRound={() => setConfirmRedrawOpen(true)}
                 onStartRoll={handleStartRoll}
@@ -669,7 +678,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                   {isCurrentRace ? '确认重置赛道？' : isCurrentNumberGuess ? '确认重置本轮竞猜？' : '确认重置全部轮次？'}
                 </h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                  {isCurrentRace ? '本轮赛马成绩与获奖名单将被清空，重置后不可恢复。' : isCurrentNumberGuess
+                  {isPacket ? '所有轮次的红包记录、个人战绩和榜单都会被清空，重置后不可恢复。' : isCurrentRace ? '本轮赛马成绩与获奖名单将被清空，重置后不可恢复。' : isCurrentNumberGuess
                     ? `此操作将清空「${currentSeqStage?.name ?? '数字竞猜抽奖'}」已收到的全部答卷与开奖结果，重置后不可恢复。`
                     : `此操作将清空「${currentSeqStage?.name ?? '当前环节'}」所有已完成轮次的开奖记录，重置后不可恢复。`}
                 </p>

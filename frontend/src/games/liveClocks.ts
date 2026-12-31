@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useRef, useState } from 'react';
-import type { GuessSnapshot, RaceSnapshot } from '../services/apiClient';
+import type { GuessSnapshot, RaceSnapshot, RedPacketSnapshot } from '../services/apiClient';
 import { broadcastScreenSync, type RollingFrameSyncPayload } from '../utils/screenSync';
 
 type RollControl = Omit<RollingFrameSyncPayload, 'startedAt' | 'rollTick'>;
@@ -77,11 +77,20 @@ export function formatGuessClock(sec: number) {
 }
 
 export function useRaceClock(state: RaceSnapshot) {
-  const offset = useServerOffset(state.serverNow);
+  return useGameClock(state.serverNow, state.phase === 'racing', state.phase === 'idle',
+    state.goAt ?? 0, state.endsAt ?? 0, state.durationSec);
+}
+
+export function usePacketClock(state: RedPacketSnapshot) {
+  return useGameClock(state.serverNow, state.phase === 'raining', state.phase === 'idle',
+    state.goAt ?? 0, state.endsAt ?? 0, state.currentRound.durationSec);
+}
+
+function useGameClock(serverNow: number, racing: boolean, idle: boolean, goAt: number, endsAt: number, durationSec: number) {
+  const offset = useServerOffset(serverNow);
   const [, repaint] = useState(0);
-  const { phase, goAt = 0, endsAt = 0, durationSec } = state;
   useEffect(() => {
-    if (phase !== 'racing') return;
+    if (!racing) return;
     let timer: number;
     const tick = () => {
       const now = Date.now() + offset;
@@ -92,12 +101,11 @@ export function useRaceClock(state: RaceSnapshot) {
     };
     tick();
     return () => window.clearTimeout(timer);
-  }, [offset, goAt, endsAt, phase]);
+  }, [offset, goAt, endsAt, racing]);
   const now = Date.now() + offset;
-  const racing = phase === 'racing';
   const step = racing && now < goAt + 720
     ? Math.max(0, Math.min(3, Math.ceil((goAt - now) / 1000))) as 0 | 1 | 2 | 3 : null;
   const seconds = racing ? Math.max(0, Math.min(durationSec, Math.ceil((endsAt - now) / 1000)))
-    : phase === 'idle' ? durationSec : 0;
+    : idle ? durationSec : 0;
   return { step, seconds, offset, running: racing && now >= goAt && now < endsAt };
 }

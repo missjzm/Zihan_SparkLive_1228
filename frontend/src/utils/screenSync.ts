@@ -1,4 +1,4 @@
-import { apiUrl, json, sourceId, type DanmakuMessage, type RaceSnapshot, type RaceBoard, type GuessSnapshot, type GuessFeedItem } from '../services/apiClient';
+import { apiUrl, json, sourceId, type DanmakuMessage, type RedPacketSnapshot, type RaceSnapshot, type RaceBoard, type GuessSnapshot, type GuessFeedItem } from '../services/apiClient';
 
 export interface RollingFrameSyncPayload {
   projectId: string;
@@ -28,6 +28,8 @@ export type RaceEvent = { projectId: string; sourceId?: string | null } & (
 );
 
 export type ScreenSyncMessage =
+  | ({ type: 'REDPACKET_TICK'; projectId: string } & RedPacketSnapshot)
+  | ({ type: 'REDPACKET_STATE'; projectId: string } & RedPacketSnapshot)
   | RaceEvent
   | GuessEvent
   | DanmakuEvent
@@ -67,12 +69,16 @@ interface Subscription {
 const streams = new Map<string, { events: EventSource; listeners: Set<Subscription> }>();
 
 function openStream(url: string) {
-  const events = new EventSource(url);
+  const events = new EventSource(url, { withCredentials: true });
   const listeners = new Set<Subscription>();
   let opened = false;
   events.onopen = () => {
     if (opened) listeners.forEach((sub) => sub.reconnect());
     opened = true;
+  };
+  events.onerror = () => {
+    // EventSource hides HTTP status. A closed private stream needs a normal request to detect 401.
+    if (events.readyState === EventSource.CLOSED) listeners.forEach((sub) => sub.reconnect());
   };
   events.onmessage = (event) => {
     const message: ScreenSyncMessage = JSON.parse(event.data);
@@ -94,7 +100,7 @@ export function subscribeScreenSync(
 ): () => void {
   const query = new URLSearchParams({ channel });
   if (projectId) query.set('project_id', projectId);
-  const url = apiUrl('/realtime/stream?' + query);
+  const url = apiUrl('/realtime/events?' + query);
   const stream = streams.get(url) ?? openStream(url);
   streams.set(url, stream);
   const subscription = { handler, reconnect };

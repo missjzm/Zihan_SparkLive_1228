@@ -1,151 +1,90 @@
-import React, { useState, useEffect } from 'react';
-import { X, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, LoaderCircle, X } from 'lucide-react';
+import { errorText, loginAccount, registerAccount, type Account } from '../services/apiClient';
 import { BrandLogo } from './BrandLogo';
 
 export type AuthMode = 'login' | 'register';
-
-interface AuthModalProps {
-  open: boolean;
-  initialMode: AuthMode;
-  onClose: () => void;
-  onSuccess: (accountName: string) => void;
+interface FormProps {
+  initialMode?: AuthMode;
+  onSuccess: (user: Account) => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({
-  open,
-  initialMode,
-  onClose,
-  onSuccess,
-}) => {
+const field = 'mt-2 block w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-purple-200/40 outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-300/15';
+
+export function AccountForm({ initialMode = 'login', onSuccess }: FormProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [account, setAccount] = useState('');
-  const [orgName, setOrgName] = useState('');
-  const [password, setPassword] = useState('');
-  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const register = mode === 'register';
 
-  useEffect(() => {
-    setMode(initialMode);
-    setDone(false);
-  }, [initialMode, open]);
-
-  if (!open) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const displayName = mode === 'register' && orgName.trim() ? orgName.trim() : account.trim();
-    setDone(true);
-    onSuccess(displayName || '体验账号');
-  };
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const username = String(data.get('username')).trim();
+    const password = String(data.get('password'));
+    const displayName = String(data.get('displayName') || '').trim();
+    if (!username) return setError('请填写用户名');
+    setBusy(true);
+    setError('');
+    try {
+      const result = register
+        ? await registerAccount({ username, password, displayName })
+        : await loginAccount({ username, password });
+      onSuccess(result.user);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#120A22]/78 p-4 backdrop-blur-md">
-      <div className="glass-panel relative w-full max-w-md rounded-3xl p-7">
-        <button
-          onClick={onClose}
-          aria-label="关闭窗口"
-          className="absolute top-5 right-5 cursor-pointer rounded-lg p-1.5 text-purple-200/60 transition hover:bg-white/[0.08] hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
-        {!done ? (
-          <>
-            <BrandLogo size="sm" showText />
-
-            {/* Mode Switch */}
-            <div className="mt-5 grid grid-cols-2 rounded-xl border border-purple-200/15 bg-white/[0.04] p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className={`cursor-pointer rounded-lg py-2 font-medium transition ${
-                  mode === 'login'
-                    ? 'bg-white/12 text-white'
-                    : 'text-purple-200/65 hover:text-white'
-                }`}
-              >
-                账号登录
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('register')}
-                className={`cursor-pointer rounded-lg py-2 font-medium transition ${
-                  mode === 'register'
-                    ? 'bg-white/12 text-white'
-                    : 'text-purple-200/65 hover:text-white'
-                }`}
-              >
-                注册账号
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              {mode === 'register' && (
-                <div>
-                  <label className="text-xs text-purple-200/75">组织名称或个人称呼</label>
-                  <input
-                    type="text"
-                    required
-                    value={orgName}
-                    onChange={(e) => setOrgName(e.target.value)}
-                    placeholder="请输入企业、团队或个人名称"
-                    className="mt-1.5 w-full rounded-xl border border-purple-200/20 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white placeholder:text-purple-200/40 outline-none focus:border-amber-300/60"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="text-xs text-purple-200/75">手机号或工作邮箱</label>
-                <input
-                  type="text"
-                  required
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                  placeholder="请输入手机号或邮箱"
-                  className="mt-1.5 w-full rounded-xl border border-purple-200/20 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white placeholder:text-purple-200/40 outline-none focus:border-amber-300/60"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs text-purple-200/75">密码</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'register' ? '请设置至少 6 位密码' : '请输入登录密码'}
-                  className="mt-1.5 w-full rounded-xl border border-purple-200/20 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white placeholder:text-purple-200/40 outline-none focus:border-amber-300/60"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full cursor-pointer rounded-full bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 py-3 text-sm font-semibold text-[#1B1028] transition hover:brightness-105"
-              >
-                {mode === 'login' ? '立即登录' : '完成注册'}
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="py-6 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange-400/20 text-amber-200">
-              <Check className="h-6 w-6" />
-            </div>
-            <h3 className="mt-4 text-lg font-semibold text-white">
-              {mode === 'login' ? '登录成功' : '注册成功'}
-            </h3>
-            <p className="mt-2 text-xs text-purple-100/75">
-              当前为体验演示环境，欢迎使用星燃现场活动管理与智能编排服务。
-            </p>
-            <button
-              onClick={onClose}
-              className="mt-6 cursor-pointer rounded-full border border-purple-200/25 px-6 py-2 text-xs font-medium text-purple-100 hover:bg-white/[0.08]"
-            >
-              进入页面
-            </button>
-          </div>
-        )}
+    <div>
+      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-black/15 p-1 text-sm">
+        {(['login', 'register'] as const).map((value) => (
+          <button key={value} type="button" disabled={busy} aria-pressed={mode === value}
+            onClick={() => { setMode(value); setError(''); }}
+            className={`cursor-pointer rounded-lg py-2.5 font-medium transition ${mode === value
+              ? 'bg-white/12 text-white shadow-sm' : 'text-purple-200/70 hover:text-white'}`}>
+            {value === 'login' ? '账号登录' : '注册账号'}
+          </button>
+        ))}
       </div>
+      <form key={mode} onSubmit={submit} className="mt-6 space-y-4 text-[13px] text-purple-100">
+        <label className="block">用户名
+          <input className={field} name="username" autoComplete="username" required placeholder="请输入用户名" />
+        </label>
+        {register && <label className="block">显示名称
+          <input className={field} name="displayName" autoComplete="nickname" placeholder="团队或个人称呼，默认使用用户名" />
+        </label>}
+        <label className="block">密码
+          <input className={field} name="password" type="password" required minLength={register ? 6 : undefined}
+            autoComplete={register ? 'new-password' : 'current-password'}
+            placeholder={register ? '请设置至少 6 位密码' : '请输入登录密码'} />
+        </label>
+        {register && <p className="text-xs leading-relaxed text-purple-200/80">注册后将自动登录，并为你创建一场可编辑的示例活动。</p>}
+        {error && <p role="alert" className="rounded-lg bg-rose-400/10 px-3 py-2 text-rose-200">{error}</p>}
+        <button type="submit" disabled={busy}
+          className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 via-orange-300 to-rose-400 py-3.5 text-sm font-bold text-[#241533] transition hover:brightness-110 disabled:opacity-60">
+          {register ? '创建账号' : '立即登录'}
+          {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+        </button>
+      </form>
     </div>
   );
-};
+}
+
+export function AuthModal({ open, onClose, ...props }: FormProps & { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-[#120A22]/80 p-4 backdrop-blur-md">
+      <section role="dialog" aria-modal="true" aria-label="星燃账号" className="glass-panel relative w-full max-w-md rounded-3xl p-7">
+        <button onClick={onClose} aria-label="关闭窗口" className="absolute top-5 right-5 rounded-lg p-2 hover:bg-white/10">
+          <X className="size-4" />
+        </button>
+        <div className="mb-6"><BrandLogo /></div>
+        <AccountForm {...props} />
+      </section>
+    </div>
+  );
+}

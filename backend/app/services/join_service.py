@@ -9,7 +9,7 @@ from uuid import uuid4
 from ..db import transaction
 from ..schemas import Join, Joined, Payload
 from .danmaku_service import settings
-from .workspace_service import ServiceError, load, save
+from .project_store import ServiceError, load, save
 
 COLORS = ("bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-amber-500", "bg-rose-500")
 
@@ -39,10 +39,19 @@ def enabled_race(stage: Payload) -> bool:
     ))
 
 
+def is_red_packet_stage(stage: Payload) -> bool:
+    return stage.get("moduleId") == "red-packet-rain" or "红包" in (
+        (stage.get("play") or "") + (stage.get("name") or "")
+    )
+
+
 def join_info(project: Payload) -> Payload:
     """Only send information used to render the public join form."""
     enabled, audit = settings(project)
     active = current_stage(project) or {}
+    packets = [s for s in project["stages"] if s.get("enabled") and is_red_packet_stage(s)]
+    packet = active if active in packets else next(iter(packets), {})
+    game = "race" if enabled_race(active) else "guess" if enabled_guess(active) else None
     roster = project["roster"]
     config = roster.get("scanJoinConfig", {})
     mode = join_mode(roster)
@@ -52,7 +61,8 @@ def join_info(project: Payload) -> Payload:
     return {
         "id": project["id"], "title": project["title"], "status": project["status"],
         "hasHorseRace": any(enabled_race(stage) for stage in project["stages"]),
-        "activeGame": "race" if enabled_race(active) else "guess" if enabled_guess(active) else None,
+        "hasRedPacket": bool(packets), "redPacketStageUid": packet.get("uid"),
+        "activeGame": "red-packet" if active in packets else game,
         "hasNumberGuess": any(enabled_guess(stage) for stage in project["stages"]),
         "danmakuEnabled": enabled, "danmakuAuditMode": audit,
         "joinMode": mode, "totalHeadcount": excel + scanned,
@@ -126,3 +136,35 @@ def join(path: Path, project_id: str, body: Join) -> Joined:
         subtitle = "活动码验证通过" if body.mode == "code" else "已成功加入现场互动奖池"
         return Joined(displayName=name, subtitle=subtitle, joinedDate=today,
                       participantId=members[0]["id"], avatarColor=members[0]["avatarColor"])
+
+
+def display_project(project: Payload) -> Payload:
+    """Keep the screen layout and live results, with only on-screen participant fields."""
+    roster = project.get("roster") or {}
+    fields = {"name"}
+    for stage in project.get("stages", []):
+        config = stage.get("settings") or {}
+        fields.update(config.get("displayFieldKeys") or [])
+        fields.update(config.get("winDisplayFieldKeys") or [])
+    for field in roster.get("fields", []):
+        if field.get("showInActivity") or field.get("showOnWin"):
+            fields.add(field["key"])
+    fields.difference_update(f["key"] for f in roster.get("fields", []) if f.get("masked"))
+    return screen_data(project, fields)
+
+
+def screen_data(value: object, fields: set[str]):
+    if isinstance(value, list):
+        return [screen_data(item, fields) for item in value]
+    if not isinstance(value, dict):
+        return value
+    hidden = {"ownerId", "projectNote", "authPassword", "eventJoinCode", "openId", "password",
+              "guessTargetNumber", "lockedTarget", "submissions", "passwordHash", "token"}
+    result = {}
+    for key, child in value.items():
+        if key in hidden:
+            continue
+        if key in ("values", "answers") and isinstance(child, dict):
+            child = {k: v for k, v in child.items() if k in fields}
+        result[key] = screen_data(child, fields)
+    return result

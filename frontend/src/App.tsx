@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAccount } from './services/useAccount';
 import { TopBar } from './components/TopBar';
 import { FloatingNav } from './components/FloatingNav';
 import { HeroSection, FeatureSectionId } from './components/HeroSection';
@@ -74,7 +75,7 @@ export function App() {
   const [aiRequest, setAiRequest] = useState<{ prompt: string; nonce: number } | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('login');
-  const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const account = useAccount(!displayProjectId && !joinProjectId && !isStudioMode);
   const [fullscreenTemplate, setFullscreenTemplate] = useState<StageTemplate | null>(null);
 
   if (displayProjectId || joinProjectId || isStudioMode) {
@@ -122,12 +123,16 @@ export function App() {
 
       {/* Always-Visible Top Bar */}
       <TopBar
-        currentUser={currentUser}
+        currentUser={account.user}
         onOpenLogin={() => openAuth('login')}
         onOpenRegister={() => openAuth('register')}
         onOpenOrchestrator={() => handleOpenOrchestrator()}
-        onLogout={() => setCurrentUser(null)}
+        onLogout={account.signOut}
       />
+
+      {account.error && <button onClick={account.refresh} role="alert" className="fixed top-24 right-5 z-50 rounded-lg bg-rose-950 p-3 text-sm">
+        {account.error} · 重试
+      </button>}
 
       {/* Left Artistic Editorial Chapter Rail (01 - 05) */}
       <FloatingNav />
@@ -170,7 +175,7 @@ export function App() {
         open={authOpen}
         initialMode={authMode}
         onClose={() => setAuthOpen(false)}
-        onSuccess={(name) => setCurrentUser(name)}
+        onSuccess={(user) => { account.accept(user); setAuthOpen(false); }}
       />
     </div>
   );

@@ -8,7 +8,7 @@ from uuid import uuid4
 from ..db import transaction
 from ..schemas import Draw, DrawResult, Payload
 from .join_service import join_mode
-from .workspace_service import ServiceError, load, meta, save
+from .project_store import ServiceError, load, require_project, revision, save
 
 ALGORITHM = "python-secrets-fisher-yates"
 
@@ -46,6 +46,9 @@ def excluded_ids(project: Payload, target: Payload, round_id: str) -> set[str]:
         guess = live.get("guessStateByStage", {}).get(uid, {})
         if not same and guess.get("phase") == "revealed":
             excluded.update(w["participant"]["id"] for w in guess.get("revealedWinners", []))
+        packets = live.get("redPacketStateByStage", {}).get(uid, {})
+        if not same:
+            excluded.update(w["participant"]["id"] for w in packets.get("revealedWinners", []))
         race = live.get("raceStateByStage", {}).get(uid, {})
         if not same and race.get("phase") == "finished":
             excluded.update(w["participant"]["id"] for w in race.get("revealedWinners", []))
@@ -83,9 +86,9 @@ def shuffle(pool: list[Payload]) -> None:
         pool[i], pool[j] = pool[j], pool[i]
 
 
-def draw(path: Path, pid: str, uid: str, rid: str, body: Draw) -> tuple[DrawResult, str]:
+def draw(path: Path, pid: str, uid: str, rid: str, body: Draw, user: Payload) -> tuple[DrawResult, str]:
     with transaction(path, write=True) as conn:
-        project = load(conn, pid)
+        project = load(conn, pid, user)
         stage = next((s for s in project["stages"] if s["uid"] == uid), None)
         if not stage or (stage["moduleId"] != "roll-lottery" and "滚动" not in stage.get("play", "")):
             raise ServiceError("未找到该滚动抽奖环节", 404)
@@ -109,11 +112,12 @@ def draw(path: Path, pid: str, uid: str, rid: str, body: Draw) -> tuple[DrawResu
              json.dumps([w["id"] for w in winners]), ALGORITHM, project["updatedAt"]),
         )
         return DrawResult(winners=winners, auditLogId=audit_id, poolSize=len(pool),
-                          winnerCount=len(winners), algorithm=ALGORITHM, drawnAt=project["updatedAt"]), meta(conn, "revision")
+                          winnerCount=len(winners), algorithm=ALGORITHM, drawnAt=project["updatedAt"]), revision(conn, user)
 
 
-def logs(path: Path, project_id: str) -> list[Payload]:
+def logs(path: Path, project_id: str, user: Payload) -> list[Payload]:
     with transaction(path) as conn:
+        require_project(conn, project_id, user)
         rows = conn.execute(
             "SELECT * FROM draw_audit_logs WHERE project_id=? ORDER BY created_at DESC, rowid DESC",
             (project_id,),

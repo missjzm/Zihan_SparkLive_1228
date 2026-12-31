@@ -3,15 +3,16 @@ from __future__ import annotations
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
+from ..deps import project_user
 from ..schemas import Payload
 from ..services import race_service
 from ..services.race_service import FINISHED, TICK_MS, Action, RaceService, Scope, Shake
-from ..services.workspace_service import ServiceError
+from ..services.project_store import ServiceError
 
-router = APIRouter(prefix="/projects/{project_id}/race")
+router = APIRouter(prefix="/projects/{project_id}")
 
 
 def broadcast(app: FastAPI, pid: str, event: Payload, source: Optional[str] = None) -> None:
@@ -65,17 +66,19 @@ def schedule(app: FastAPI, pid: str, uid: str, deadline: Optional[int]) -> None:
         app.state.race_tasks[pid, uid] = asyncio.create_task(finish_at(app, pid, uid, deadline))
 
 
-@router.get("/active")
+@router.get("/race/active")
 def active(request: Request, project_id: str, sender_id: str = "") -> Payload:
     return request.app.state.race.read(project_id, None, sender_id)
 
 
-@router.get("/{stage_uid}")
+@router.get("/stages/{stage_uid}/race")
+@router.get("/race/{stage_uid}")
 def stage(request: Request, project_id: str, stage_uid: str, sender_id: str = "") -> Payload:
     return request.app.state.race.read(project_id, stage_uid, sender_id)
 
 
-@router.post("/{stage_uid}/shake")
+@router.post("/stages/{stage_uid}/race/shake")
+@router.post("/race/{stage_uid}/shake")
 async def shake(request: Request, project_id: str, stage_uid: str, body: Shake) -> Payload:
     service: RaceService = request.app.state.race
     result, event = await run_in_threadpool(service.shake, project_id, stage_uid, body)
@@ -91,11 +94,12 @@ async def shake(request: Request, project_id: str, stage_uid: str, body: Shake) 
     return result
 
 
-@router.post("/{stage_uid}/{action}")
+@router.post("/stages/{stage_uid}/race/{action}")
+@router.post("/race/{stage_uid}/{action}")
 async def control(request: Request, response: Response, project_id: str, stage_uid: str,
-                  action: Action) -> Payload:
+                  action: Action, user: Payload = Depends(project_user)) -> Payload:
     service: RaceService = request.app.state.race
-    result, revision, changed = await run_in_threadpool(service.control, project_id, stage_uid, action)
+    result, revision, changed = await run_in_threadpool(service.control, project_id, stage_uid, action, user)
     response.headers["X-Workspace-Revision"] = revision
     if changed:
         schedule(request.app, project_id, stage_uid, result["raceState"].get("endsAt") if action == "start" else None)

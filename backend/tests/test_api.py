@@ -17,6 +17,7 @@ from openpyxl import Workbook, load_workbook
 
 from app.config import Settings
 from app.main import create_app
+from .accounts import login_admin
 from app.schemas import Payload
 from app.services.lottery_service import shuffle
 from app.services.realtime_hub import RealtimeHub
@@ -32,6 +33,7 @@ def settings() -> Iterator[Settings]:
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings)) as api:
+        login_admin(api)
         yield api
 
 
@@ -57,6 +59,7 @@ def test_health_and_seed(client: TestClient, settings: Settings, project: Payloa
     assert project["screens"][0]["config"] == project["globalScreen"]
     assert project["roster"]["members"] and project["stages"] and project["liveState"]
     with TestClient(create_app(settings)) as restart:
+        login_admin(restart)
         assert restart.get("/api/workspace").json() == data
     assert client.get("/").status_code == 404
 
@@ -91,6 +94,7 @@ def test_batch_and_conflict(client: TestClient, settings: Settings, project: Pay
         assert db.execute("SELECT version FROM projects").fetchone()[0] == 2
     assert client.put("/api/workspace", json={"projects": [], "activeId": ""}).is_success
     with TestClient(create_app(settings)) as restart:
+        login_admin(restart)
         assert restart.get("/api/workspace").json()["projects"] == []
 
 
@@ -178,6 +182,27 @@ def test_draw_and_logs(client: TestClient, project: Payload) -> None:
     assert [log["id"] for log in logs] == [second["auditLogId"], first["auditLogId"]]
     assert set(logs[1]["winnerIds"]) == ids
     assert logs[0]["algorithm"] == "python-secrets-fisher-yates"
+
+
+def test_allow_repeats_after_empty_round(client: TestClient, project: Payload) -> None:
+    stage = next(s for s in project["stages"] if s["moduleId"] == "roll-lottery")
+    uid = stage["uid"]
+    path = f"{url(project)}/stages/{uid}/rounds/"
+    body = {"targetCount": 1, "candidateIds": ["p-1"]}
+    first = client.post(path + "round-1/draw", json=body)
+    assert first.is_success
+    saved = client.get(url(project)).json()
+    saved["liveState"]["selectedRoundByStage"][uid] = "round-2"
+    revision = {"X-Workspace-Revision": first.headers["X-Workspace-Revision"]}
+    assert client.put(url(project), headers=revision, json=saved).is_success
+    display = client.get(url(project) + "?view=display").json()
+    assert display["liveState"]["selectedRoundByStage"][uid] == "round-2"
+    assert client.post(path + "round-2/draw", json=body).status_code == 400
+    target = next(s for s in saved["stages"] if s["uid"] == uid)
+    target["settings"]["repeatWinPolicy"] = "allow"
+    assert client.put(url(project), json=saved).is_success
+    second = client.post(path + "round-2/draw", json=body)
+    assert second.json()["winners"] == first.json()["winners"]
 
 
 def test_draw_rollback(client: TestClient, settings: Settings, project: Payload) -> None:

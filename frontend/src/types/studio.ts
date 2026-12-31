@@ -282,6 +282,7 @@ export interface StageUnifiedSettings {
   stagePrizes?: StagePrizeItem[];
   // Tab 2: 玩法设置（滚动暂停抽奖专属轮次配置）
   rollRounds?: RollLotteryRoundConfig[];
+  redPacketRounds?: RedPacketRound[];
   rounds?: number;
   // Tab 2: 玩法设置（数字竞猜抽奖）
   guessTargetNumber?: string;
@@ -337,6 +338,43 @@ export interface GuessSubmissionRecord {
 
 export type GuessPhase = 'idle' | 'collecting' | 'closed' | 'revealed';
 
+export interface RedPacketRound {
+  id: string;
+  label: string;
+  durationSec: number;
+  packetCount: number;
+  budgetCents: number;
+  maxPerPlayer: number;
+}
+
+export interface PacketPlayer {
+  senderId: string;
+  senderName: string;
+  avatarText: string;
+  avatarColor: string;
+  amountCents: number;
+}
+
+export interface PacketRank extends PacketPlayer {
+  grabCount: number;
+  rank: number;
+}
+
+export interface RedPacketState {
+  phase: 'idle' | 'raining' | 'round_ended' | 'finished';
+  currentRoundIndex: number;
+  rounds: RedPacketRound[];
+  completedRoundIds: string[];
+  startedAt: number | null;
+  goAt: number | null;
+  endsAt: number | null;
+  remainingPackets: number;
+  remainingCents: number;
+  totalGrabbedCount: number;
+  roundWinnersByRound: Record<string, PacketRank[]>;
+  revealedWinners: (PacketRank & { participant: ParticipantRecord })[];
+}
+
 export interface RaceEntry {
   senderId: string;
   senderName: string;
@@ -375,6 +413,7 @@ export interface ProjectLiveRuntimeState {
   completedUids: string[];
   selectedRoundByStage: Record<string, string>;
   rollingWinnersByStage: Record<string, Record<string, ParticipantRecord[]>>;
+  redPacketStateByStage?: Record<string, RedPacketState>;
   raceStateByStage?: Record<string, RaceStageRuntimeState>;
   guessStateByStage: Record<string, GuessStageRuntimeState>;
   broadcastHistory: string[];
@@ -666,7 +705,7 @@ export const ACTIVITY_LIBRARY: ActivityModule[] = [
     defaultPrize: '现金红包池',
     defaultQuota: 30,
     defaultDuration: 5,
-    defaultRemark: '中场提神高潮，红包实时直发微信',
+    defaultRemark: '扫码拼手气，按累计金额揭晓全场手气榜',
   },
   {
     id: 'speed-car',
@@ -1065,6 +1104,7 @@ export function createDefaultProjectLiveState(): ProjectLiveRuntimeState {
     completedUids: [],
     selectedRoundByStage: {},
     rollingWinnersByStage: {},
+    redPacketStateByStage: {},
     raceStateByStage: {},
     guessStateByStage: {},
     broadcastHistory: ['欢迎莅临本次盛典，请微信扫码完成入场签到。'],
@@ -1086,7 +1126,7 @@ export function getExcludedWinnerIdsForStage(
   const excluded = new Set<string>();
   const targetPolicy = targetStage.settings?.repeatWinPolicy ?? 'inherit';
   if (targetPolicy === 'allow') return excluded;
-  if (!(project.globalNoRepeat ?? project.noRepeat)) return excluded;
+  if (!(project.globalNoRepeat ?? project.noRepeat ?? true)) return excluded;
 
   const live = project.liveState;
   if (!live) return excluded;
@@ -1110,6 +1150,7 @@ export function getExcludedWinnerIdsForStage(
 
     // 2. Revealed number-guessing winners
     if (!isSameStage) {
+      live.redPacketStateByStage?.[st.uid]?.revealedWinners.forEach(w => excluded.add(w.senderId));
       const race = live.raceStateByStage?.[st.uid];
       if (race?.phase === 'finished') {
         race.revealedWinners?.forEach(({ participant }) => excluded.add(participant.id));
@@ -1165,6 +1206,11 @@ export function getProjectAllLiveWinners(
         name: w.senderName, prize: `${st.prizeLevel || st.name} · 第${i + 1}名`, stageUid: st.uid,
       }));
     }
+
+    live.redPacketStateByStage?.[st.uid]?.revealedWinners.forEach(w => results.push({
+      name: w.senderName, prize: `红包雨 · ${w.rank === 1 ? '手气最佳' : '第' + w.rank + '名'} ¥${(w.amountCents / 100).toFixed(2)}`,
+      stageUid: st.uid,
+    }));
 
     // Number guess revealed winners
     const gState = live.guessStateByStage?.[st.uid];
@@ -1595,6 +1641,10 @@ export function createDefaultStageSettings(
 
 export function isRollingLotteryStage(st: Pick<StudioStage, 'moduleId' | 'play'>): boolean {
   return st.moduleId === 'roll-lottery' || /滚动/.test(st.play);
+}
+
+export function isRedPacketStage(st: Pick<StudioStage, 'moduleId' | 'play' | 'name'>): boolean {
+  return st.moduleId === 'red-packet-rain' || /红包/.test(st.play + st.name);
 }
 
 export function isHorseRaceStage(st: Pick<StudioStage, 'moduleId' | 'play' | 'name'>): boolean {

@@ -1,3 +1,4 @@
+import { RedPacketSettings } from './RedPacketSettings';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   X,
@@ -25,6 +26,7 @@ import {
   StudioStage,
   createDefaultStageSettings,
   isHorseRaceStage,
+  isRedPacketStage,
   isNumberGuessStage,
   isPrizeEligibleStage,
   isRollingLotteryStage,
@@ -529,7 +531,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           {/* ==================== TAB 2: 玩法和奖品设计（通用抽奖轮次 + 各玩法专属设置） ==================== */}
           {activeTab === 'gameplay' && (
             <>
-              {!isHorseRaceStage(stage) && (
+              {!isHorseRaceStage(stage) && !isRedPacketStage(stage) && (
               <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
                 <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
@@ -684,7 +686,10 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     </div>
                   </div>)}
 
-              {isHorseRaceStage(stage) ? (
+              {isRedPacketStage(stage) ? (
+                <RedPacketSettings value={settings.redPacketRounds}
+                  onChange={redPacketRounds => updateSettings({ redPacketRounds })} />
+              ) : isHorseRaceStage(stage) ? (
                 <section className="space-y-4 rounded-xl bg-white p-4 text-sm text-violet-950">
                   <h3 className="font-bold">🏇 疯狂摇一摇赛马</h3>
                   <label className="flex justify-between">比赛时长（秒）

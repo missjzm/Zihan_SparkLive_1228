@@ -13,7 +13,7 @@ from ..db import transaction
 from ..schemas import Payload
 from .join_service import current_stage, enabled_guess
 from .lottery_service import excluded_ids
-from .workspace_service import ServiceError, load, meta, now_ms, save
+from .project_store import ServiceError, load, revision, now_ms, save
 
 Action = Literal["start", "close", "reveal", "reset"]
 Scope = tuple[str, str]
@@ -271,14 +271,14 @@ class GuessService:
                 return {"hasStage": False, "isCurrentStage": False, "serverNow": now_ms()}
             return snapshot(conn, project, stage, detailed, sender)
 
-    def control(self, pid: str, uid: str, action: Action) -> tuple[Payload, str, bool]:
+    def control(self, pid: str, uid: str, action: Action, user: Payload) -> tuple[Payload, str, bool]:
         with transaction(self.path, write=True) as conn:
-            project = load(conn, pid)
+            project = load(conn, pid, user)
             stage = find_stage(project, uid)
             changed = transition(conn, project, stage, action)
             result = {"updatedAt": project["updatedAt"], "guessState": runtime(project, stage),
                       "snapshot": snapshot(conn, project, stage, True)}
-            return result, meta(conn, "revision"), changed
+            return result, revision(conn, user), changed
 
     def submit(self, pid: str, uid: str, body: Submission) -> tuple[Optional[Payload], Payload]:
         with transaction(self.path, write=True) as conn:
