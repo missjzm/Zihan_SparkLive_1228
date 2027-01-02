@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectLiveRuntimeState } from '../types/studio';
-import { errorText, type GuessAction } from './apiClient';
+import { errorText, type GuessAction, type GuessControlPayload } from './apiClient';
 import { useServerOffset } from '../games/liveClocks';
 import { useGuessStage } from './useGuess';
 
@@ -15,14 +15,14 @@ export function useConsoleGuess(projectId: string, uid: string, flush: () => Pro
   const [error, setError] = useState('');
   const pending = useRef(false);
 
-  const run = async (action: GuessAction) => {
+  const run = async (action: GuessAction, body?: GuessControlPayload) => {
     if (!uid || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError('');
     try {
       await flush();
-      const result = await stage[action]();
+      const result = await stage.act(action, body);
       commit((live) => ({
         ...live, guessStateByStage: { ...live.guessStateByStage, [uid]: result.guessState },
       }), result.updatedAt, result.revision);

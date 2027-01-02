@@ -214,6 +214,8 @@ export interface GuessSnapshot {
   allowDecimal: boolean;
   maxDigitsPerPlayer: number;
   winnerCount: number;
+  targetMode?: 'preset' | 'live';
+  hasTargetNumber?: boolean;
   totalSubmissions: number;
   uniquePlayers: number;
   mySubmissions: number[];
@@ -223,17 +225,30 @@ export interface GuessSnapshot {
   revealedWinners?: GuessSubmissionRecord[];
 }
 
-export type GuessAction = 'start' | 'close' | 'reveal' | 'reset';
+export type GuessAction = 'start' | 'close' | 'reveal' | 'reset' | 'target';
+export interface GuessControlPayload {
+  targetNumber?: string;
+}
 const guessPath = (id: string, uid: string) => projectPath(id) + '/guess/' + encodeURIComponent(uid);
 export const getGuessStage = (id: string, uid: string) =>
   json<GuessSnapshot>(guessPath(id, uid) + '?view=stage');
 export const getActiveGuess = (id: string, sender: string) =>
   json<GuessSnapshot | { hasStage: false }>(guessPath(id, 'active') + '?sender_id=' + encodeURIComponent(sender));
 
-export async function controlGuess(id: string, uid: string, action: GuessAction) {
-  const response = await request(guessPath(id, uid) + '/' + action, {
-    method: 'POST', headers: { 'X-Source-Id': sourceId },
-  });
+export async function controlGuess(
+  id: string,
+  uid: string,
+  action: GuessAction,
+  body?: GuessControlPayload
+) {
+  const init: RequestInit = {
+    method: 'POST',
+    headers: body
+      ? { 'X-Source-Id': sourceId, 'Content-Type': 'application/json' }
+      : { 'X-Source-Id': sourceId },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  };
+  const response = await request(guessPath(id, uid) + '/' + action, init);
   const result: { updatedAt: number; guessState: GuessStageRuntimeState; snapshot: GuessSnapshot } =
     await response.json();
   return { ...result, revision: response.headers.get('X-Workspace-Revision')! };

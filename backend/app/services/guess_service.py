@@ -15,9 +15,13 @@ from .join_service import current_stage, enabled_guess
 from .lottery_service import excluded_ids
 from .project_store import ServiceError, load, revision, now_ms, save
 
-Action = Literal["start", "close", "reveal", "reset"]
+Action = Literal["start", "close", "reveal", "reset", "target"]
 Scope = tuple[str, str]
 CLOSED = "本轮收卷已截止，等待大屏开奖"
+
+
+class ControlBody(BaseModel):
+    targetNumber: Optional[str | float | int] = None
 
 
 class Submission(BaseModel):
@@ -53,6 +57,7 @@ def rules(stage: Payload) -> Payload:
     count = count or max(1, stage.get("quota", settings.get("guessWinnerCount", 3)))
     prize = rounds[0].get("prizeName") if rounds else None
     prize = prize or (prizes[0].get("name") if prizes else None)
+    target_mode = "live" if settings.get("guessTargetMode") == "live" else "preset"
     return {
         "stageUid": stage["uid"], "stageName": stage.get("name") or "数字竞猜",
         "prizeName": prize or stage.get("prizeLevel") or "惊喜奖品",
@@ -60,12 +65,14 @@ def rules(stage: Payload) -> Payload:
         "allowDecimal": bool(settings.get("guessAllowDecimal")),
         "maxDigitsPerPlayer": max(1, settings.get("guessMaxDigitsPerPlayer", 1)),
         "winnerCount": count,
+        "targetMode": target_mode,
     }
 
 
-def target(stage: Payload) -> float:
-    raw = (stage.get("settings") or {}).get("guessTargetNumber", "618")
-    if isinstance(raw, bool):
+def parse_target(raw: object, allow_decimal: Optional[bool] = None) -> float:
+    if isinstance(raw, bool) or raw is None:
+        raise ServiceError("请设置有效的目标数字")
+    if isinstance(raw, str) and not raw.strip():
         raise ServiceError("请设置有效的目标数字")
     try:
         number = float(raw)
@@ -73,17 +80,42 @@ def target(stage: Payload) -> float:
         raise ServiceError("请设置有效的目标数字")
     if not math.isfinite(number):
         raise ServiceError("请设置有效的目标数字")
+    if allow_decimal is False and not number.is_integer():
+        raise ServiceError("本轮仅允许输入整数目标数字")
     return number
 
 
-def round_target(stage: Payload, state: Payload) -> float:
+def target(stage: Payload) -> float:
+    raw = (stage.get("settings") or {}).get("guessTargetNumber", "618")
+    return parse_target(raw)
+
+
+def round_target(stage: Payload, state: Payload) -> Optional[float]:
     if state.get("lockedTarget") is not None:
         return float(state["lockedTarget"])
+    if rules(stage)["targetMode"] == "live":
+        return None
     try:
         return target(stage)
     except ServiceError:
         # Old rounds may predate locked targets. Only starting a round requires valid settings.
         return 618.0
+
+
+def recalculate_gaps(conn: Connection, scope: Scope, goal: float) -> None:
+    goal_dec = Decimal(str(goal))
+    rows = conn.execute(
+        "SELECT id, value FROM guess_submissions WHERE project_id=? AND stage_uid=?",
+        scope,
+    ).fetchall()
+    for row in rows:
+        gap = float(abs(Decimal(str(row["value"])) - goal_dec))
+        if not math.isfinite(gap):
+            raise ServiceError("目标数字与已提交数字差值超出可计算范围")
+        conn.execute(
+            "UPDATE guess_submissions SET gap=? WHERE id=?",
+            (gap, row["id"]),
+        )
 
 
 def runtime(project: Payload, stage: Payload) -> Payload:
@@ -112,8 +144,27 @@ def summary(conn: Connection, scope: Scope) -> Payload:
     return {"totalSubmissions": row["total"], "uniquePlayers": row["players"]}
 
 
-def spectrum(conn: Connection, scope: Scope, goal: float) -> tuple[list[int], float]:
+def spectrum(conn: Connection, scope: Scope, goal: Optional[float]) -> tuple[list[int], float]:
     # Six equal-width distance bands per side. Reserve the central peak for the target.
+    if goal is None:
+        rows = conn.execute(
+            "SELECT value FROM guess_submissions WHERE project_id=? AND stage_uid=?", scope
+        ).fetchall()
+        counts = [0] * 13
+        if rows:
+            vals = sorted(float(r["value"]) for r in rows)
+            center = vals[len(vals) // 2]
+            span = max((abs(v - center) for v in vals), default=0.0) or 1.0
+            for v in vals:
+                diff = abs(v - center)
+                if diff == 0:
+                    continue
+                band = min(5, int(diff / span * 6))
+                counts[6 + (band + 1) if v > center else 6 - (band + 1)] += 1
+        peak = max(counts) or 1
+        bars = [round(90 * math.sqrt(n / peak)) for n in counts]
+        bars[6] = 100
+        return bars, 1.0
     span = conn.execute(
         "SELECT max(gap) FROM guess_submissions WHERE project_id=? AND stage_uid=?", scope
     ).fetchone()[0] or 1.0
@@ -158,17 +209,19 @@ def snapshot(conn: Connection, project: Payload, stage: Payload, detailed: bool,
            WHERE project_id=? AND stage_uid=? ORDER BY created_at DESC, rowid DESC LIMIT ?""",
         (*scope, 20 if detailed else 15),
     )
+    resolved_goal = round_target(stage, state)
     result = {
         **rules(stage), **summary(conn, scope), "hasStage": True, "phase": state["phase"],
+        "hasTargetNumber": resolved_goal is not None,
         "updatedAt": project["updatedAt"], "serverNow": now_ms(),
         "isCurrentStage": stage is current_stage(project), "endsAt": state.get("endsAt"),
         "mySubmissions": [r["value"] for r in history(conn, scope, sender)],
         "recentFeed": [feed_item(r) for r in recent],
     }
     if detailed:
-        result["bars"] = spectrum(conn, scope, round_target(stage, state))[0]
+        result["bars"] = spectrum(conn, scope, resolved_goal)[0]
     if state["phase"] == "revealed":
-        result.update(targetNumber=round_target(stage, state), revealedWinners=state.get("revealedWinners") or [])
+        result.update(targetNumber=resolved_goal, revealedWinners=state.get("revealedWinners") or [])
     return result
 
 
@@ -191,9 +244,29 @@ def rank(conn: Connection, project: Payload, stage: Payload) -> list[Payload]:
     } for r in eligible[:rules(stage)["winnerCount"]]]
 
 
-def transition(conn: Connection, project: Payload, stage: Payload, action: Action) -> bool:
+def transition(
+    conn: Connection,
+    project: Payload,
+    stage: Payload,
+    action: Action,
+    body: Optional[ControlBody] = None,
+) -> bool:
     previous = runtime(project, stage)
     phase = previous["phase"]
+    cfg = rules(stage)
+    scope: Scope = (project["id"], stage["uid"])
+
+    if action == "target":
+        if phase == "revealed":
+            raise ServiceError("本轮已开奖，无法修改目标数字")
+        if body is None or body.targetNumber is None:
+            raise ServiceError("请输入目标数字")
+        goal = parse_target(body.targetNumber, cfg["allowDecimal"])
+        recalculate_gaps(conn, scope, goal)
+        state = {**previous, "lockedTarget": goal, "submissions": []}
+        persist(conn, project, stage["uid"], state)
+        return True
+
     if action == "close" and phase in ("closed", "revealed"):
         return False
     if action == "reveal" and phase == "revealed":
@@ -203,26 +276,45 @@ def transition(conn: Connection, project: Payload, stage: Payload, action: Actio
         if action == "start":
             if project["status"] == "ended":
                 raise ServiceError("本场活动已结束")
-            state["lockedTarget"] = target(stage)
-        conn.execute("DELETE FROM guess_submissions WHERE project_id=? AND stage_uid=?",
-                     (project["id"], stage["uid"]))
-        seconds = rules(stage)["countdownSec"]
+            if body is not None and body.targetNumber is not None:
+                state["lockedTarget"] = parse_target(body.targetNumber, cfg["allowDecimal"])
+            elif cfg["targetMode"] == "preset":
+                state["lockedTarget"] = target(stage)
+            elif previous.get("lockedTarget") is not None and phase == "idle":
+                state["lockedTarget"] = float(previous["lockedTarget"])
+        conn.execute("DELETE FROM guess_submissions WHERE project_id=? AND stage_uid=?", scope)
+        seconds = cfg["countdownSec"]
         state.update(phase="idle", remainingSec=seconds)
         if action == "start":
             state.update(phase="collecting", endsAt=now_ms() + seconds * 1000)
     else:
         if phase == "idle":
             raise ServiceError("请先开启竞猜")
-        state["lockedTarget"] = round_target(stage, previous)
+        goal = round_target(stage, previous)
+        if body is not None and body.targetNumber is not None:
+            goal = parse_target(body.targetNumber, cfg["allowDecimal"])
+            recalculate_gaps(conn, scope, goal)
+        if goal is not None:
+            state["lockedTarget"] = goal
     if action == "reveal":
         if phase != "closed":
             raise ServiceError("请先停止收卷再开奖")
+        if state.get("lockedTarget") is None:
+            raise ServiceError("请先输入目标数字再开奖公布")
+        recalculate_gaps(conn, scope, float(state["lockedTarget"]))
         state.update(phase="revealed", revealedWinners=rank(conn, project, stage))
     persist(conn, project, stage["uid"], state)
     return True
 
 
-def record(conn: Connection, scope: Scope, stage: Payload, body: Submission, now: int, goal: float) -> tuple[Payload, Payload]:
+def record(
+    conn: Connection,
+    scope: Scope,
+    stage: Payload,
+    body: Submission,
+    now: int,
+    goal: Optional[float],
+) -> tuple[Payload, Payload]:
     config = rules(stage)
     sender = body.senderId.strip()
     if not sender:
@@ -236,9 +328,12 @@ def record(conn: Connection, scope: Scope, stage: Payload, body: Submission, now
         raise ServiceError("本轮提交次数已达上限")
     if previous and now - previous[-1]["created_at"] < 500:
         raise ServiceError("提交过快，请稍后再试", 429)
-    gap = float(abs(Decimal(str(body.value)) - Decimal(str(goal))))
-    if not math.isfinite(gap):
-        raise ServiceError("数字超出可计算范围")
+    if goal is not None:
+        gap = float(abs(Decimal(str(body.value)) - Decimal(str(goal))))
+        if not math.isfinite(gap):
+            raise ServiceError("数字超出可计算范围")
+    else:
+        gap = 0.0
     name = body.senderName.strip()[:48] or "现场嘉宾"
     color = body.avatarColor.strip()
     if not color.startswith("bg-") or len(color.split()) != 1:
@@ -253,8 +348,9 @@ def record(conn: Connection, scope: Scope, stage: Payload, body: Submission, now
     )
     bars, span = spectrum(conn, scope, goal)
     mine = [r["value"] for r in previous] + [body.value]
+    proximity = 0.5 if goal is None else round(1 - gap / span, 1)
     event = {"type": "GUESS_SUBMISSION", **summary(conn, scope), "bars": bars,
-             "submission": {**item, "proximity": round(1 - gap / span, 1)}}
+             "submission": {**item, "proximity": proximity}}
     return {"submission": {**item, "senderId": sender, "value": body.value}, "mySubmissions": mine,
             "remainingAttempts": config["maxDigitsPerPlayer"] - len(mine)}, event
 
@@ -271,11 +367,18 @@ class GuessService:
                 return {"hasStage": False, "isCurrentStage": False, "serverNow": now_ms()}
             return snapshot(conn, project, stage, detailed, sender)
 
-    def control(self, pid: str, uid: str, action: Action, user: Payload) -> tuple[Payload, str, bool]:
+    def control(
+        self,
+        pid: str,
+        uid: str,
+        action: Action,
+        user: Payload,
+        body: Optional[ControlBody] = None,
+    ) -> tuple[Payload, str, bool]:
         with transaction(self.path, write=True) as conn:
             project = load(conn, pid, user)
             stage = find_stage(project, uid)
-            changed = transition(conn, project, stage, action)
+            changed = transition(conn, project, stage, action, body)
             result = {"updatedAt": project["updatedAt"], "guessState": runtime(project, stage),
                       "snapshot": snapshot(conn, project, stage, True)}
             return result, revision(conn, user), changed

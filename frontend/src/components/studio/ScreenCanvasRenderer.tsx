@@ -13,6 +13,9 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import {
+  CardBorderStyle,
+  CardEffectStyle,
+  CardShadowStyle,
   ScreenConfig,
   ScreenWidget,
   StudioStage,
@@ -68,17 +71,22 @@ function renderStagePlaceholder(
   ) => React.ReactNode
 ) {
   const play = stage?.play || '滚动暂停';
-  const name = widget.text || stage?.name || '压轴特等奖抽取';
+  const customTitle =
+    widget.text && widget.text.trim() !== '' && widget.text.trim() !== '核心互动主画布'
+      ? widget.text
+      : '';
   const prize = stage?.prizeLevel || '特等奖';
   const quota = stage?.quota ?? 3;
 
   if (/签到/.test(play)) {
     return (
       <div className="flex h-full flex-col items-center justify-between text-center">
-        <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-white/80">
-          <Users className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          {renderEditable('text', name, 'text-[13px] font-medium text-white/80', '活动标题')}
-        </div>
+        {customTitle && (
+          <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-white/80">
+            <Users className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            {renderEditable('text', customTitle, 'text-[13px] font-medium text-white/80', '活动标题')}
+          </div>
+        )}
         <div className="my-auto grid grid-cols-6 gap-2 py-2">
           {['林', '陈', '周', '陆', '沈', '顾', '许', '唐', '苏', '赵', '吴', '郑'].map((ch, i) => (
             <div
@@ -108,8 +116,14 @@ function renderStagePlaceholder(
     return (
       <div className="flex h-full flex-col justify-between">
         <div className="flex items-center justify-between gap-2 text-[13px] text-white/80">
-          {renderEditable('text', name, 'truncate text-[13px] text-white/80', '活动标题')}
-          <span className="shrink-0 font-mono text-amber-300">目标数字保密中</span>
+          {customTitle ? (
+            renderEditable('text', customTitle, 'truncate text-[13px] text-white/80', '活动标题')
+          ) : (
+            <span />
+          )}
+          <span className="shrink-0 font-mono text-amber-300">
+            {stage.settings?.guessTargetMode === 'live' ? '游戏中现场输入目标' : '目标数字保密中'}
+          </span>
         </div>
         <div className="my-auto text-center text-4xl font-black tracking-widest text-violet-100">???</div>
         <div className="text-center">
@@ -128,10 +142,14 @@ function renderStagePlaceholder(
     return (
       <div className="flex h-full flex-col justify-between">
         <div className="flex items-center justify-between gap-2 text-[13px] text-white/80">
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            {renderEditable('text', name, 'truncate text-[13px] text-white/80', '活动标题')}
-          </span>
+          {customTitle ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              {renderEditable('text', customTitle, 'truncate text-[13px] text-white/80', '活动标题')}
+            </span>
+          ) : (
+            <span />
+          )}
           <span className="shrink-0 text-white/60">实时排行</span>
         </div>
         <div className="my-auto space-y-2.5 py-2">
@@ -170,10 +188,12 @@ function renderStagePlaceholder(
   return (
     <div className="flex h-full flex-col items-center justify-between text-center">
       <div>
-        <div className="inline-flex items-center gap-1.5 text-[13px] text-white/75">
-          <Gift className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          {renderEditable('text', name, 'text-[13px] text-white/75', '活动标题')}
-        </div>
+        {customTitle && (
+          <div className="inline-flex items-center gap-1.5 text-[13px] text-white/75">
+            <Gift className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            {renderEditable('text', customTitle, 'text-[13px] text-white/75', '活动标题')}
+          </div>
+        )}
         <div className="mt-1 text-xl font-semibold text-white">
           {prize} · {quota} 人
         </div>
@@ -223,7 +243,7 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
   liveWinners,
   borderless = false,
 }) => {
-  const { draft, start } = useWidgetDraft(onUpdateWidget);
+  const { draft, guides, start } = useWidgetDraft(onUpdateWidget);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const [editingField, setEditingField] = useState<{
@@ -353,17 +373,49 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
     e.stopPropagation();
     onSelectWidget?.(widget.id);
 
-    start(e, widget, containerRef.current.getBoundingClientRect(), mode === 'resize');
+    const others = config.widgets.filter(
+      (other) => other.visible && !other.removed && other.id !== widget.id
+    );
+    start(e, widget, containerRef.current.getBoundingClientRect(), mode === 'resize', others);
   };
 
   const renderWidgetBody = (w: ScreenWidget) => {
-    const activeCardStyle = config.cardStyle ?? (w.showGlassBg === false ? 'minimal' : 'glass');
-    const boxClass =
-      activeCardStyle === 'minimal'
-        ? 'rounded-lg border border-transparent bg-transparent'
-        : activeCardStyle === 'bordered'
-          ? 'rounded-lg border border-amber-200/50 bg-black/50'
-          : 'rounded-lg border border-white/25 bg-white/[0.10] backdrop-blur-md shadow-inner';
+    const legacyCardStyle = config.cardStyle ?? (w.showGlassBg === false ? 'minimal' : 'glass');
+    const cardEffect: CardEffectStyle =
+      config.cardEffect ??
+      (legacyCardStyle === 'minimal' ? 'transparent' : legacyCardStyle === 'bordered' ? 'dark' : 'glass');
+    const cardBorder: CardBorderStyle =
+      config.cardBorder ??
+      (legacyCardStyle === 'minimal' ? 'none' : legacyCardStyle === 'bordered' ? 'gold' : 'subtle');
+    const cardShadow: CardShadowStyle =
+      config.cardShadow ?? (legacyCardStyle === 'minimal' ? 'none' : 'soft');
+
+    const effectClass =
+      cardEffect === 'transparent'
+        ? 'bg-transparent'
+        : cardEffect === 'dark'
+          ? 'bg-black/45 backdrop-blur-sm'
+          : 'bg-white/[0.10] backdrop-blur-md';
+
+    const borderClass =
+      cardBorder === 'none'
+        ? 'border border-transparent'
+        : cardBorder === 'gold'
+          ? 'border border-amber-300/60'
+          : cardBorder === 'glow'
+            ? 'border border-white/55 ring-1 ring-white/25'
+            : 'border border-white/25';
+
+    const shadowClass =
+      cardShadow === 'none'
+        ? ''
+        : cardShadow === 'deep'
+          ? 'shadow-[0_14px_34px_-6px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.18)]'
+          : cardShadow === 'glow'
+            ? 'shadow-[0_0_24px_-2px_rgba(167,139,250,0.45),0_8px_20px_-6px_rgba(0,0,0,0.5)]'
+            : 'shadow-[0_8px_22px_-6px_rgba(0,0,0,0.45)]';
+
+    const boxClass = `rounded-lg ${effectClass} ${borderClass} ${shadowClass}`;
 
     switch (w.type) {
       case 'logo':
@@ -774,6 +826,156 @@ export const ScreenCanvasRenderer: React.FC<ScreenCanvasRendererProps> = ({
             </div>
           );
         })}
+
+      {/* Smart Alignment, Center & Spacing Guides Overlay (Visible only while dragging/resizing) */}
+      {interactive && draft && guides && (
+        <div className="pointer-events-none absolute inset-0 z-[45] overflow-hidden">
+          {/* Subtle static center crosshair backdrop so user sees canvas center reference while dragging */}
+          <div className="absolute top-0 bottom-0 left-1/2 w-px border-l border-dashed border-white/15" />
+          <div className="absolute top-1/2 right-0 left-0 h-px border-t border-dashed border-white/15" />
+
+          {/* Active alignment & center snap lines */}
+          {guides.lines.map((line, idx) => {
+            const isCenter = line.kind === 'center';
+            if (line.orientation === 'v') {
+              return (
+                <React.Fragment key={`v-${idx}-${line.pos}`}>
+                  <div
+                    style={{
+                      left: `${line.pos}%`,
+                      top: `${line.start}%`,
+                      height: `${Math.max(0.5, line.end - line.start)}%`,
+                    }}
+                    className={`absolute -translate-x-1/2 ${
+                      isCenter
+                        ? 'w-[1.5px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]'
+                        : 'w-[1.5px] bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.75)]'
+                    }`}
+                  />
+                  {!isCenter && (
+                    <>
+                      <span
+                        style={{ left: `${line.pos}%`, top: `${line.start}%` }}
+                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400"
+                      />
+                      <span
+                        style={{ left: `${line.pos}%`, top: `${line.end}%` }}
+                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400"
+                      />
+                    </>
+                  )}
+                  {isCenter && line.label && (
+                    <span
+                      style={{ left: `${line.pos}%` }}
+                      className="absolute top-1.5 -translate-x-1/2 rounded bg-sky-500/95 px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-white shadow-sm"
+                    >
+                      {line.label}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            }
+            return (
+              <React.Fragment key={`h-${idx}-${line.pos}`}>
+                <div
+                  style={{
+                    top: `${line.pos}%`,
+                    left: `${line.start}%`,
+                    width: `${Math.max(0.5, line.end - line.start)}%`,
+                  }}
+                  className={`absolute -translate-y-1/2 ${
+                    isCenter
+                      ? 'h-[1.5px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]'
+                      : 'h-[1.5px] bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.75)]'
+                  }`}
+                />
+                {!isCenter && (
+                  <>
+                    <span
+                      style={{ top: `${line.pos}%`, left: `${line.start}%` }}
+                      className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400"
+                    />
+                    <span
+                      style={{ top: `${line.pos}%`, left: `${line.end}%` }}
+                      className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400"
+                    />
+                  </>
+                )}
+                {isCenter && line.label && (
+                  <span
+                    style={{ top: `${line.pos}%` }}
+                    className="absolute left-1.5 -translate-y-1/2 rounded bg-sky-500/95 px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-white shadow-sm"
+                  >
+                    {line.label}
+                  </span>
+                )}
+              </React.Fragment>
+            );
+          })}
+
+          {/* Live spacing / gap distance measurements */}
+          {guides.spacings.map((sp, idx) => {
+            const label = `${Number.isInteger(sp.value) ? sp.value : sp.value.toFixed(1)}%`;
+            const colorLine = sp.equal ? 'bg-emerald-400' : 'bg-amber-400/90';
+            const colorBadge = sp.equal
+              ? 'bg-emerald-500 text-white ring-1 ring-emerald-200/70'
+              : 'bg-slate-900/90 text-amber-200 ring-1 ring-amber-400/60';
+            if (sp.orientation === 'h') {
+              const span = sp.to - sp.from;
+              return (
+                <div
+                  key={`sh-${idx}`}
+                  style={{ left: `${sp.from}%`, width: `${span}%`, top: `${sp.cross}%` }}
+                  className="absolute -translate-y-1/2"
+                >
+                  <div className={`h-[1.5px] w-full ${colorLine}`} />
+                  <div className={`absolute top-1/2 left-0 h-2.5 w-[1.5px] -translate-y-1/2 ${colorLine}`} />
+                  <div className={`absolute top-1/2 right-0 h-2.5 w-[1.5px] -translate-y-1/2 ${colorLine}`} />
+                  {span >= 2 && (
+                    <span
+                      className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded px-1 py-0.5 font-mono text-[10px] font-bold leading-none whitespace-nowrap shadow-xs ${colorBadge}`}
+                    >
+                      {label}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+            const span = sp.to - sp.from;
+            return (
+              <div
+                key={`sv-${idx}`}
+                style={{ top: `${sp.from}%`, height: `${span}%`, left: `${sp.cross}%` }}
+                className="absolute -translate-x-1/2"
+              >
+                <div className={`h-full w-[1.5px] ${colorLine}`} />
+                <div className={`absolute top-0 left-1/2 h-[1.5px] w-2.5 -translate-x-1/2 ${colorLine}`} />
+                <div className={`absolute bottom-0 left-1/2 h-[1.5px] w-2.5 -translate-x-1/2 ${colorLine}`} />
+                {span >= 2.5 && (
+                  <span
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded px-1 py-0.5 font-mono text-[10px] font-bold leading-none whitespace-nowrap shadow-xs ${colorBadge}`}
+                  >
+                    {label}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Compact Coordinate / Size HUD pill */}
+          <div
+            style={{
+              left: `${Math.min(82, Math.max(2, draft.x + draft.w / 2))}%`,
+              top: `${draft.y + draft.h > 90 ? Math.max(2, draft.y - 5.5) : draft.y + draft.h + 1.5}%`,
+            }}
+            className="absolute -translate-x-1/2 rounded-md bg-slate-950/90 px-2 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap text-white shadow-md ring-1 ring-white/20"
+          >
+            {guides.mode === 'resize'
+              ? `宽 ${Number.isInteger(draft.w) ? draft.w : draft.w.toFixed(1)}% · 高 ${Number.isInteger(draft.h) ? draft.h : draft.h.toFixed(1)}%`
+              : `X ${Number.isInteger(draft.x) ? draft.x : draft.x.toFixed(1)}% · Y ${Number.isInteger(draft.y) ? draft.y : draft.y.toFixed(1)}%`}
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

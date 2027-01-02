@@ -298,3 +298,56 @@ def test_switched_stage_rejects_guess(client, path):
     client.put(url, json=project)
     assert send(client, path, "a", 42).status_code == 400
     assert client.get(path).json()["totalSubmissions"] == 0
+
+
+def test_live_target_mode_during_and_after_round(client, path, clock):
+    url = path.removesuffix("/guess/g")
+    project = client.get(url).json()
+    project["stages"][2]["settings"].update(
+        guessTargetMode="live", guessTargetNumber="", guessAllowDecimal=False
+    )
+    assert client.put(url, json=project).is_success
+
+    # 1. Start without any preset target number
+    started = act(client, path, "start")
+    assert started["targetMode"] == "live" and started["hasTargetNumber"] is False
+    assert "targetNumber" not in started
+    assert send(client, path, "a", 10).status_code == 201
+    assert send(client, path, "b", 52).status_code == 201
+
+    # 2. Reject decimal target when allowDecimal is False
+    bad = client.post(path + "/target", json={"targetNumber": "50.5"})
+    assert bad.status_code == 400
+
+    # 3. Admin locks target mid-game (collecting phase) -> recomputes existing gaps & never leaks target
+    locked = client.post(path + "/target", json={"targetNumber": "50"})
+    assert locked.status_code == 200
+    snap = locked.json()["snapshot"]
+    assert snap["phase"] == "collecting" and snap["hasTargetNumber"] is True
+    assert "targetNumber" not in snap
+    assert send(client, path, "c", 49).status_code == 201
+
+    act(client, path, "close")
+    revealed = act(client, path, "reveal")
+    assert revealed["targetNumber"] == 50
+    assert [(w["participant"]["id"], w["value"], w["gap"]) for w in revealed["revealedWinners"]] == [
+        ("c", 49, 1), ("b", 52, 2), ("a", 10, 40)
+    ]
+
+    # 4. Second round: do NOT set target during collecting, close first, then reveal requires target
+    act(client, path, "reset")
+    started2 = act(client, path, "start")
+    assert started2["hasTargetNumber"] is False
+    assert send(client, path, "a", 100).status_code == 201
+    assert send(client, path, "b", 88).status_code == 201
+    act(client, path, "close")
+    assert client.post(path + "/reveal").status_code == 400
+
+    # 5. Reveal directly with targetNumber in body succeeds in one step
+    res = client.post(path + "/reveal", json={"targetNumber": "90"})
+    assert res.status_code == 200
+    rev2 = res.json()["snapshot"]
+    assert rev2["phase"] == "revealed" and rev2["targetNumber"] == 90
+    assert [(w["participant"]["id"], w["value"], w["gap"]) for w in rev2["revealedWinners"]] == [
+        ("b", 88, 2), ("a", 100, 10)
+    ]

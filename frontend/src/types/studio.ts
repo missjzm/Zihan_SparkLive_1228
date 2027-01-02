@@ -40,6 +40,9 @@ export type DanmakuSpeed = 'slow' | 'normal' | 'fast';
 export type DanmakuPosition = 'top' | 'middle' | 'bottom' | 'fullscreen';
 export type FrameStructureId = 'classic-header' | 'immersive-minimal' | 'ceremony-border' | 'bottom-dock';
 export type CardSurfaceStyle = 'glass' | 'bordered' | 'minimal';
+export type CardEffectStyle = 'glass' | 'dark' | 'transparent';
+export type CardBorderStyle = 'none' | 'subtle' | 'gold' | 'glow';
+export type CardShadowStyle = 'none' | 'soft' | 'deep' | 'glow';
 export type BgShadowMode = 'none' | 'vignette' | 'top' | 'bottom' | 'left' | 'right' | 'center' | 'full';
 
 export const BG_SHADOW_PRESETS: Array<{ id: BgShadowMode; label: string }> = [
@@ -97,6 +100,9 @@ export interface ScreenConfig {
   glowIntensity: number;
   frameStyle?: FrameStructureId;
   cardStyle?: CardSurfaceStyle;
+  cardEffect?: CardEffectStyle;
+  cardBorder?: CardBorderStyle;
+  cardShadow?: CardShadowStyle;
   customBgColor?: string;
   customBgImage?: string;
   bgBrightness?: number; // 30..150 (default 100)
@@ -110,6 +116,9 @@ export interface GlobalStyleSpec {
   themeId: StudioThemeId;
   frameStyle: FrameStructureId;
   cardStyle: CardSurfaceStyle;
+  cardEffect?: CardEffectStyle;
+  cardBorder?: CardBorderStyle;
+  cardShadow?: CardShadowStyle;
   brandName: string;
   showBrandLogo: boolean;
   headerSubtitle: string;
@@ -285,6 +294,7 @@ export interface StageUnifiedSettings {
   redPacketRounds?: RedPacketRound[];
   rounds?: number;
   // Tab 2: 玩法设置（数字竞猜抽奖）
+  guessTargetMode?: 'preset' | 'live';
   guessTargetNumber?: string;
   guessAllowDecimal?: boolean;
   guessMaxDigitsPerPlayer?: number;
@@ -788,6 +798,9 @@ export function createDefaultGlobalStyle(themeId: StudioThemeId = 'spark-violet'
     themeId,
     frameStyle: 'classic-header',
     cardStyle: 'glass',
+    cardEffect: 'glass',
+    cardBorder: 'subtle',
+    cardShadow: 'soft',
     brandName: '星燃现场 SparkLive',
     showBrandLogo: true,
     headerSubtitle: '全场景实时互动 · 多屏联动呈现',
@@ -867,7 +880,7 @@ export function createDefaultScreenConfig(
       visible: true,
       locked: false,
       opacity: 100,
-      text: '核心互动主画布',
+      text: '',
       subtext: '自动跟随当前顺序活动渲染',
       showGlassBg: true,
       fontSize: 'md',
@@ -1242,6 +1255,9 @@ export function resolveScreenCanvasConfig(
     ...baseConfig,
     frameStyle: baseConfig.frameStyle ?? globalStyle.frameStyle,
     cardStyle: baseConfig.cardStyle ?? globalStyle.cardStyle,
+    cardEffect: baseConfig.cardEffect ?? globalStyle.cardEffect,
+    cardBorder: baseConfig.cardBorder ?? globalStyle.cardBorder,
+    cardShadow: baseConfig.cardShadow ?? globalStyle.cardShadow,
     customBgColor: baseConfig.customBgColor ?? globalStyle.customBgColor,
     customBgImage: baseConfig.customBgImage ?? globalStyle.customBgImage,
     bgBrightness: baseConfig.bgBrightness ?? globalStyle.bgBrightness ?? 100,
@@ -1279,6 +1295,9 @@ export function createCustomPageScreenConfig(
     glowIntensity: globalStyle?.glowIntensity ?? 65,
     frameStyle: globalStyle?.frameStyle ?? 'immersive-minimal',
     cardStyle: globalStyle?.cardStyle ?? 'glass',
+    cardEffect: globalStyle?.cardEffect ?? 'glass',
+    cardBorder: globalStyle?.cardBorder ?? 'subtle',
+    cardShadow: globalStyle?.cardShadow ?? 'soft',
     customBgColor: globalStyle?.customBgColor,
     customBgImage: globalStyle?.customBgImage,
     widgets: [
@@ -1628,6 +1647,7 @@ export function createDefaultStageSettings(
     displayFieldKeys: [nameOnlyKey],
     winDisplayFieldKeys: [nameOnlyKey],
     maskSensitiveFields: true,
+    guessTargetMode: 'preset',
     guessTargetNumber: '618',
     guessAllowDecimal: false,
     guessMaxDigitsPerPlayer: 1,

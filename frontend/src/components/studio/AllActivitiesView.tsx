@@ -37,7 +37,7 @@ interface AllActivitiesViewProps {
 }
 
 const TAG_COLORS = [
-  'bg-violet-100 text-violet-800 border-violet-200',
+  'bg-indigo-50 text-indigo-700 border-slate-200',
   'bg-sky-100 text-sky-800 border-sky-200',
   'bg-rose-100 text-rose-800 border-rose-200',
   'bg-amber-100 text-amber-800 border-amber-200',
@@ -255,20 +255,20 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
       <div className="mx-auto max-w-[1640px] space-y-4">
         {/* Single Compact Unified Toolbar */}
-        <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-violet-200/85 bg-white px-4 py-3 shadow-2xs">
+        <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-slate-200/85 bg-white px-4 py-3 shadow-2xs">
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <h1 className="mr-1 text-base font-bold text-[#2B1F52]">所有活动</h1>
+            <h1 className="mr-1 text-base font-bold text-slate-900">所有活动</h1>
             <HelpHint
               align="left"
               text="点击状态筛选活动；支持自定义标签、切换编辑或复制历史活动重新上线。"
             />
 
-            <span className="mx-1 h-5 w-px bg-violet-200/80" />
+            <span className="mx-1 h-5 w-px bg-slate-200/80" />
 
             {/* Equal-width Status Filter Buttons (Rule 6) + >=15px Standalone Numbers (Rule 8) */}
             {(
               [
-                { id: 'all', label: '全部', value: counts.all, dot: 'bg-[#4B3688]' },
+                { id: 'all', label: '全部', value: counts.all, dot: 'bg-[#4F46E5]' },
                 { id: 'live', label: '正在进行', value: counts.live, dot: 'bg-emerald-500' },
                 { id: 'preparing', label: '准备中', value: counts.preparing, dot: 'bg-amber-500' },
                 { id: 'ended', label: '已结束', value: counts.ended, dot: 'bg-slate-400' },
@@ -282,8 +282,8 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                   onClick={() => setStatusFilter(item.id)}
                   className={`inline-flex h-9 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                     active
-                      ? 'border-[#3F2E72] bg-[#3F2E72] text-white shadow-2xs'
-                      : 'border-violet-200/80 bg-[#FAF9FE] text-slate-700 hover:border-violet-400 hover:bg-violet-50'
+                      ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-2xs'
+                      : 'border-slate-200/80 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:bg-slate-50'
                   }`}
                 >
                   <span
@@ -305,12 +305,12 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {/* Tag Filter Dropdown */}
             <div className="relative flex items-center">
-              <Tag className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-violet-500" />
+              <Tag className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
               <select
                 value={tagFilter}
                 aria-label="按标签筛选"
                 onChange={(e) => setTagFilter(e.target.value)}
-                className="h-9 cursor-pointer rounded-lg border border-violet-200 bg-[#FAF9FE] pr-3 pl-8 text-[13px] font-medium text-slate-700 outline-none focus:border-violet-500 focus:bg-white"
+                className="h-9 cursor-pointer rounded-lg border border-slate-200 bg-slate-50/80 pr-3 pl-8 text-[13px] font-medium text-slate-700 outline-none focus:border-indigo-500 focus:bg-white"
               >
                 <option value="all">全部标签</option>
                 {allTags.map((t) => (
@@ -328,26 +328,26 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜索活动..."
-                className="h-9 w-full rounded-lg border border-violet-200 bg-[#FAF9FE] pr-3 pl-9 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/80 pr-3 pl-9 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
 
             <button
               type="button"
               onClick={onCreateNew}
-              className="inline-flex h-9 w-[112px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#3F2E72] to-[#563A94] text-[13px] font-semibold text-white shadow-xs transition hover:brightness-110"
+              className="inline-flex h-9 w-[112px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#4338CA]"
             >
-              <Plus className="h-4 w-4 text-amber-300" />
+              <Plus className="h-4 w-4 text-white" />
               新建活动
             </button>
           </div>
         </div>
 
         {/* Full-Width Single-Line Table */}
-        <div className="overflow-x-auto rounded-2xl border border-violet-200/85 bg-white shadow-2xs">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/85 bg-white shadow-2xs">
           <div className="w-full min-w-[1470px]">
             {/* Header Row */}
-            <div className="grid grid-cols-[44px_20%_minmax(140px,1fr)_112px_68px_68px_48px_48px_48px_96px_102px_286px] items-center gap-2 border-b border-violet-100 bg-[#F5F2FC] px-3 py-2.5 text-[13px] font-semibold text-violet-900/85 whitespace-nowrap">
+            <div className="grid grid-cols-[44px_20%_minmax(140px,1fr)_112px_68px_68px_48px_48px_48px_96px_102px_286px] items-center gap-2 border-b border-slate-200/70 bg-slate-50 px-3 py-2.5 text-[13px] font-semibold text-slate-600 whitespace-nowrap">
               <div className="text-center">序号</div>
               <div className="min-w-0 text-left">活动名称</div>
               <div className="flex items-center gap-1">
@@ -403,7 +403,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                     <div
                       key={proj.id}
                       className={`grid grid-cols-[44px_20%_minmax(140px,1fr)_112px_68px_68px_48px_48px_48px_96px_102px_286px] items-center gap-2 px-3 py-3 text-[13px] whitespace-nowrap transition ${
-                        isCurrent ? 'bg-violet-50/70' : 'hover:bg-slate-50/80'
+                        isCurrent ? 'bg-indigo-50/45' : 'hover:bg-slate-50/80'
                       }`}
                     >
                       {/* 0. Creation-order Sequence Number (>= 15px, Rule 8) */}
@@ -425,7 +425,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                           {proj.title}
                         </span>
                         {isCurrent && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[#3F2E72] px-1.5 py-0.5 text-[13px] font-medium leading-none text-white">
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[#4F46E5] px-1.5 py-0.5 text-[13px] font-medium leading-none text-white">
                             <Check className="h-3 w-3" />
                             当前
                           </span>
@@ -468,8 +468,8 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                           onClick={(e) => openTagPopover(e, proj.id)}
                           className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-dashed transition ${
                             isPopoverHere
-                              ? 'border-[#3F2E72] bg-violet-100 text-[#3F2E72]'
-                              : 'border-violet-300 text-violet-600 hover:border-[#3F2E72] hover:bg-violet-50'
+                              ? 'border-[#4F46E5] bg-indigo-50 text-[#4F46E5]'
+                              : 'border-slate-300 text-indigo-600 hover:border-[#4F46E5] hover:bg-slate-50'
                           }`}
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -493,7 +493,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                       </div>
 
                       {/* 4–8. 限时活动 / 持续活动 / 弹幕 / 名单 / 屏数 */}
-                      <div className="text-center font-mono text-[16px] font-bold text-violet-800">
+                      <div className="text-center font-mono text-[16px] font-bold text-indigo-700">
                         {seqCount}
                       </div>
                       <div className="text-center font-mono text-[16px] font-bold text-emerald-700">
@@ -531,10 +531,10 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                           title="点击设置或修改活动时间"
                           className={`inline-flex h-7 w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border font-mono text-[13px] whitespace-nowrap transition ${
                             isDatePopoverHere
-                              ? 'border-[#3F2E72] bg-violet-100 text-[#2B1F52]'
+                              ? 'border-[#4F46E5] bg-indigo-50 text-slate-900'
                               : proj.meetingDate
-                                ? 'border-transparent bg-transparent text-slate-800 hover:border-violet-200 hover:bg-violet-50'
-                                : 'border-dashed border-slate-200 text-slate-400 hover:border-violet-400 hover:text-violet-700'
+                                ? 'border-transparent bg-transparent text-slate-800 hover:border-slate-200 hover:bg-slate-50'
+                                : 'border-dashed border-slate-200 text-slate-400 hover:border-indigo-300 hover:text-indigo-600'
                           }`}
                         >
                           {proj.meetingDate ? (
@@ -553,7 +553,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => isCurrent ? onOpenCurrent(false) : onSelectProject(proj.id, false)}
-                          className="inline-flex h-8 w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#3F2E72] text-[13px] font-medium text-white transition hover:bg-[#32235D]"
+                          className="inline-flex h-8 w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#4F46E5] text-[13px] font-medium text-white transition hover:bg-[#4338CA]"
                         >
                           <SlidersHorizontal className="h-3.5 w-3.5" />
                           编辑
@@ -609,7 +609,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
               top: tagTop,
               left: tagPopover.left,
             }}
-            className="fixed z-[9980] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-violet-200 bg-white p-3 whitespace-normal shadow-2xl"
+            className="fixed z-[9980] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-slate-200 bg-white p-3 whitespace-normal shadow-2xl"
           >
             <form
               onSubmit={(e) => {
@@ -624,11 +624,11 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                 value={newTagInput}
                 onChange={(e) => setNewTagInput(e.target.value)}
                 placeholder="输入新标签..."
-                className="h-8 min-w-0 flex-1 rounded-lg border border-violet-200 px-2.5 text-[13px] text-slate-900 outline-none focus:border-violet-500"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 text-[13px] text-slate-900 outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
-                className="h-8 w-14 shrink-0 cursor-pointer rounded-lg bg-[#3F2E72] text-[13px] font-medium text-white hover:bg-[#32235D]"
+                className="h-8 w-14 shrink-0 cursor-pointer rounded-lg bg-[#4F46E5] text-[13px] font-medium text-white hover:bg-[#4338CA]"
               >
                 添加
               </button>
@@ -641,7 +641,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                     key={t}
                     type="button"
                     onClick={() => handleAddTag(activeTagProject, t)}
-                    className="cursor-pointer rounded-md border border-violet-200 bg-violet-50 px-2 py-0.5 text-[13px] text-violet-800 hover:bg-violet-100"
+                    className="cursor-pointer rounded-md border border-slate-200 bg-indigo-50/60 px-2 py-0.5 text-[13px] text-indigo-700 hover:bg-indigo-50"
                   >
                     {t}
                   </button>
@@ -663,9 +663,9 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
               top: dateTop,
               left: datePopover.left,
             }}
-            className="fixed z-[9980] w-[220px] max-w-[calc(100vw-24px)] rounded-xl border border-violet-200 bg-white p-3 whitespace-normal shadow-2xl"
+            className="fixed z-[9980] w-[220px] max-w-[calc(100vw-24px)] rounded-xl border border-slate-200 bg-white p-3 whitespace-normal shadow-2xl"
           >
-            <div className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-[#2B1F52]">
+            <div className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-slate-900">
               <span>设置活动时间</span>
               {activeDateProject.meetingDate && (
                 <button
@@ -688,7 +688,7 @@ export const AllActivitiesView: React.FC<AllActivitiesViewProps> = ({
                 onUpdateMeetingDate(activeDateProject.id, e.target.value);
                 setDatePopover(null);
               }}
-              className="h-9 w-full rounded-lg border border-violet-200 bg-[#FAF9FE] px-2.5 font-mono text-[13px] text-slate-900 outline-none focus:border-violet-500 focus:bg-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 font-mono text-[13px] text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
             />
           </div>,
           document.body

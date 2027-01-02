@@ -98,17 +98,17 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
         aria-modal="true"
         aria-label="全局奖品库管理"
         onClick={(e) => e.stopPropagation()}
-        className="relative flex w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-violet-200 bg-white text-slate-900 shadow-2xl"
+        className="relative flex w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
       >
         {/* Header */}
-        <div className="flex flex-nowrap items-center justify-between gap-3 border-b border-violet-100 bg-[#F5F2FC] px-6 py-4 whitespace-nowrap">
+        <div className="flex flex-nowrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-6 py-4 whitespace-nowrap">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#3F2E72] text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
               <Gift className="h-4 w-4" />
             </span>
-            <h2 className="text-[16px] font-bold text-[#2B1F52]">全局奖品库</h2>
-            <span className="ml-2 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-3 py-1 text-[13px] text-slate-600">
-              共 <strong className="font-mono text-[15px] font-bold text-[#2B1F52]">{prizePool.length}</strong> 档
+            <h2 className="text-[16px] font-bold text-slate-900">全局奖品库</h2>
+            <span className="ml-2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[13px] text-slate-600">
+              共 <strong className="font-mono text-[15px] font-bold text-slate-900">{prizePool.length}</strong> 档
               <span className="text-slate-300">|</span>
               总库存 <strong className="font-mono text-[15px] font-bold text-slate-900">{totalStockSum}</strong>
               <span className="text-slate-300">|</span>
@@ -120,7 +120,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
             <button
               type="button"
               onClick={() => setAddModalOpen(true)}
-              className="inline-flex h-8 w-[108px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#33245E]"
+              className="inline-flex h-8 w-[108px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#4338CA]"
             >
               <Plus className="h-4 w-4" />
               新增奖品
@@ -129,7 +129,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="关闭奖品库"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-violet-100 hover:text-slate-900"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <X className="h-4 w-4" />
             </button>
@@ -137,7 +137,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
         </div>
 
         {/* Column Header */}
-        <div className="grid grid-cols-[64px_110px_minmax(150px,1fr)_136px_80px_80px_56px] items-center gap-3 border-b border-violet-100 bg-[#FAF9FE] px-6 py-2.5 text-[13px] font-semibold whitespace-nowrap text-violet-900/65">
+        <div className="grid grid-cols-[64px_110px_minmax(150px,1fr)_136px_80px_80px_56px] items-center gap-3 border-b border-slate-200/70 bg-slate-50/80 px-6 py-2.5 text-[13px] font-semibold whitespace-nowrap text-slate-500">
           <div>贴图</div>
           <div>奖项等级</div>
           <div>奖品名称</div>
@@ -173,7 +173,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                     type="button"
                     onClick={() => fileRefs.current[item.id]?.click()}
                     title="点击更换奖品贴图"
-                    className="group relative h-12 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-violet-200 bg-slate-100"
+                    className="group relative h-12 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                   >
                     <img
                       src={item.imageUrl}
@@ -201,7 +201,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                   <select
                     value={item.levelName}
                     onChange={(e) => updateItem(item.id, { levelName: e.target.value })}
-                    className="h-9 w-full cursor-pointer rounded-lg border border-violet-200 bg-white px-2 text-[13px] font-medium text-slate-800 outline-none focus:border-violet-500"
+                    className="h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[13px] font-medium text-slate-800 outline-none focus:border-indigo-500"
                   >
                     {!PRIZE_LEVEL_OPTIONS.includes(item.levelName) && (
                       <option value={item.levelName}>{item.levelName}</option>
@@ -218,17 +218,17 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                     type="text"
                     value={item.prizeName}
                     onChange={(e) => updateItem(item.id, { prizeName: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-violet-200 bg-white px-2.5 text-[13px] font-medium text-slate-900 outline-none focus:border-violet-500"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-900 outline-none focus:border-indigo-500"
                   />
 
                   {/* Total stock stepper */}
-                  <div className="inline-flex h-9 w-full items-center justify-between rounded-lg border border-violet-200 bg-white">
+                  <div className="inline-flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white">
                     <button
                       type="button"
                       onClick={() =>
                         updateItem(item.id, { totalStock: Math.max(0, item.totalStock - 1) })
                       }
-                      className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-600 hover:bg-violet-50 hover:text-violet-900"
+                      className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -238,7 +238,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                     <button
                       type="button"
                       onClick={() => updateItem(item.id, { totalStock: item.totalStock + 1 })}
-                      className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-600 hover:bg-violet-50 hover:text-violet-900"
+                      className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -259,7 +259,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                       aria-checked={item.enabled}
                       onClick={() => updateItem(item.id, { enabled: !item.enabled })}
                       className={`relative h-5 w-9 cursor-pointer rounded-full transition-colors ${
-                        item.enabled ? 'bg-[#4B3688]' : 'bg-slate-300'
+                        item.enabled ? 'bg-[#4F46E5]' : 'bg-slate-300'
                       }`}
                     >
                       <span
@@ -289,11 +289,11 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-violet-100 bg-[#FAF9FE] px-6 py-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200/70 bg-slate-50/80 px-6 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 w-[108px] cursor-pointer items-center justify-center rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#33245E]"
+            className="inline-flex h-9 w-[108px] cursor-pointer items-center justify-center rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#4338CA]"
           >
             完成
           </button>
@@ -308,14 +308,14 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
             <form
               onSubmit={handleConfirmAdd}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-2xl"
+              className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-violet-100 bg-[#F5F2FC] px-5 py-3.5">
-                <h3 className="text-[15px] font-bold text-[#2B1F52]">新增奖品到全局库</h3>
+              <div className="flex items-center justify-between border-b border-slate-200/70 bg-slate-50 px-5 py-3.5">
+                <h3 className="text-[15px] font-bold text-slate-900">新增奖品到全局库</h3>
                 <button
                   type="button"
                   onClick={() => setAddModalOpen(false)}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-violet-100"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -326,7 +326,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                   <select
                     value={newLevel}
                     onChange={(e) => setNewLevel(e.target.value)}
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-2.5 text-[13px] outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-2.5 text-[13px] outline-none focus:border-indigo-500"
                   >
                     {PRIZE_LEVEL_OPTIONS.map((lvl) => (
                       <option key={lvl} value={lvl}>
@@ -344,7 +344,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="例如：戴森吹风机 HD16"
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-[13px] outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
@@ -355,7 +355,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                     max={9999}
                     value={newStock}
                     onChange={(e) => setNewStock(Math.max(1, Number(e.target.value) || 1))}
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-3 font-mono text-[15px] font-semibold outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 font-mono text-[15px] font-semibold outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -369,7 +369,7 @@ export const GlobalPrizePoolModal: React.FC<GlobalPrizePoolModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex h-9 w-[96px] cursor-pointer items-center justify-center rounded-lg bg-[#3F2E72] text-[13px] font-semibold text-white hover:bg-[#33245E]"
+                  className="inline-flex h-9 w-[96px] cursor-pointer items-center justify-center rounded-lg bg-[#4F46E5] text-[13px] font-semibold text-white hover:bg-[#4338CA]"
                 >
                   确认新增
                 </button>

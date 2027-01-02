@@ -29,10 +29,10 @@ interface PublishActivityWorkspaceProps {
 }
 
 const JOIN_MODE_LABEL: Record<RosterJoinMode, string> = {
-  excel: '模板上传',
+  excel: '上传人员名单',
   wechat: '微信扫码进入',
   code: '活动码进入',
-  both: '模板 + 微信扫码',
+  both: '名单+微信扫码',
 };
 
 const MOCK_NICKNAMES = ['逐光者', '阿澈', 'Momo_Wu', '北辰', '知予', '陆离'];
@@ -121,7 +121,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 40, 32, size - 80, size - 80);
 
-      ctx.fillStyle = '#2B1F52';
+      ctx.fillStyle = '#181628';
       ctx.font = 'bold 28px "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(project.title, canvas.width / 2, size - 4);
@@ -178,9 +178,9 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-9">
       <div className="mx-auto max-w-5xl space-y-5">
         {/* Header */}
-        <div className="flex flex-nowrap items-center justify-between gap-4 border-b border-violet-300/50 pb-3.5 whitespace-nowrap">
+        <div className="flex flex-nowrap items-center justify-between gap-4 border-b border-slate-200/90 pb-3.5 whitespace-nowrap">
           <div className="flex items-center gap-2.5">
-            <h1 className="text-[24px] font-bold tracking-tight leading-tight text-[#2B1F52]">
+            <h1 className="text-[24px] font-bold tracking-tight leading-tight text-slate-900">
               发布活动
             </h1>
             <span
@@ -212,7 +212,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
             <button
               type="button"
               onClick={onPublish}
-              className="inline-flex h-9 w-[128px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 text-[13px] font-bold whitespace-nowrap text-slate-950 shadow-sm transition hover:brightness-105"
+              className="inline-flex h-9 w-[128px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#4338CA]"
             >
               <Sparkles className="h-4 w-4" />
               {project.status === 'live' ? '重新发布' : '立即发布'}
@@ -240,20 +240,20 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
         {/* Main Clean 2-Column Publish Hub: Left QR Code + Download | Right Access Link + Readiness */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* 1. LEFT: Generated QR Code + Download */}
-          <section className="flex flex-col items-center rounded-2xl border border-violet-200/90 bg-white p-6 text-center shadow-2xs lg:col-span-5">
+          <section className="flex flex-col items-center rounded-2xl border border-slate-200/90 bg-white p-6 text-center shadow-2xs lg:col-span-5">
             <div className="flex w-full items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#3F2E72] text-white">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
                   <QrCode className="h-4 w-4" />
                 </span>
-                <h2 className="text-[15px] font-bold text-[#2B1F52]">活动二维码</h2>
+                <h2 className="text-[15px] font-bold text-slate-900">活动二维码</h2>
               </div>
-              <span className="rounded-md border border-violet-200 bg-violet-50 px-2 py-0.5 text-[13px] font-medium text-violet-900">
+              <span className="rounded-md border border-slate-200 bg-indigo-50/60 px-2 py-0.5 text-[13px] font-medium text-slate-900">
                 {JOIN_MODE_LABEL[joinMode]}
               </span>
             </div>
 
-            <div className="mt-5 rounded-2xl border-2 border-violet-200 bg-white p-4 shadow-sm">
+            <div className="mt-5 rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm">
               {!qrMatrix.length && <p>链接过长，请复制活动链接</p>}
               <svg
                 ref={qrSvgRef}
@@ -277,7 +277,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
                         rx="1.2"
                         fill={
                           (x < 7 && y < 7) || (x >= qrMatrix.length - 7 && y < 7) || (x < 7 && y >= qrMatrix.length - 7)
-                            ? '#3F2E72'
+                            ? '#181628'
                             : '#1E1B4B'
                         }
                       />
@@ -297,7 +297,7 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
                 type="button"
                 disabled={!qrMatrix.length}
                 onClick={handleDownloadQr}
-                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#32235D]"
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#4338CA]"
               >
                 {downloadTip ? <Check className="h-4 w-4 text-amber-300" /> : <Download className="h-4 w-4 text-amber-300" />}
                 {downloadTip ? '已下载 PNG' : '下载二维码'}
@@ -317,18 +317,18 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
           {/* 2. RIGHT: Generated Access Link + Event Code + Readiness */}
           <div className="flex flex-col gap-5 lg:col-span-7">
             {/* Access Link Card */}
-            <section className="rounded-2xl border border-violet-200/90 bg-white p-6 shadow-2xs">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
                   <Link2 className="h-4 w-4" />
                 </span>
-                <h2 className="text-[15px] font-bold text-[#2B1F52]">访问链接</h2>
+                <h2 className="text-[15px] font-bold text-slate-900">访问链接</h2>
               </div>
               <p className="mt-1.5 text-[13px] text-slate-600">
                 可直接发送至微信群、邮件或嵌入企业系统，参与者点击即可进入本场活动。
               </p>
 
-              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-violet-200 bg-[#FAF9FE] px-4 py-3">
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                 <input
                   type="text"
                   readOnly
@@ -390,14 +390,14 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
             {/* Compact Publish Readiness Summary */}
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: '当前总人数', val: totalHeadcount, unit: '人', color: 'text-[#2B1F52]' },
-                { label: '主副屏环节', val: project.stages.length, unit: '项', color: 'text-violet-700' },
+                { label: '当前总人数', val: totalHeadcount, unit: '人', color: 'text-slate-900' },
+                { label: '主副屏环节', val: project.stages.length, unit: '项', color: 'text-indigo-600' },
                 { label: '屏幕总数', val: project.screens.length, unit: '块', color: 'text-emerald-700' },
                 { label: '全局奖品库', val: project.prizePool.length, unit: '档', color: 'text-amber-700' },
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-violet-200/80 bg-white px-4 py-3 shadow-2xs"
+                  className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-2xs"
                 >
                   <div className="text-[13px] text-slate-500">{item.label}</div>
                   <div className="mt-1 flex items-baseline gap-1 font-mono">
@@ -413,9 +413,9 @@ export const PublishActivityWorkspace: React.FC<PublishActivityWorkspaceProps> =
               <button
                 type="button"
                 onClick={onOpenRoster}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-4 text-[13px] font-medium text-[#2B1F52] transition hover:bg-violet-50"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-900 transition hover:bg-slate-50"
               >
-                <Users className="h-4 w-4 text-[#3F2E72]" />
+                <Users className="h-4 w-4 text-[#4F46E5]" />
                 前往人员管理查看名单
               </button>
             </div>

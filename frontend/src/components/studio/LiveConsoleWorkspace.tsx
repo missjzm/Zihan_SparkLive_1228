@@ -190,7 +190,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
   const guess = useConsoleGuess(project.id, isCurrentNumberGuess ? activeStageUid : '', flush, onUpdateLiveState);
   const handleStartGuess = () => void guess.run('start');
   const handleCloseGuess = () => void guess.run('close');
-  const handleRevealGuess = () => void guess.run('reveal');
+  const handleRevealGuess = (targetNumber?: string) =>
+    void guess.run('reveal', targetNumber ? { targetNumber } : undefined);
+  const handleSetGuessTarget = (targetNumber: string) =>
+    void guess.run('target', { targetNumber });
 
   // ==================== 3. Navigation, Reset & Shared Canvas ====================
   const currentRoundIdx = currentRound
@@ -321,93 +324,28 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
   return (
     <LiveDanmakuProvider projectId={project.id} moderator>
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#EAE5FA] via-[#F2EFFC] to-[#FBF2EC] text-slate-900">
-      {/* Compact Single-Row Live Control Strip */}
-      <div className="flex flex-nowrap items-center justify-between gap-3 overflow-x-auto border-b border-violet-200/90 bg-white/95 px-6 py-2.5 whitespace-nowrap">
-        <div className="flex shrink-0 items-center gap-3 text-[13px] text-slate-600">
-          <h1 className="text-base font-bold text-[#2B1F52]">活动控制台</h1>
-          <span className="h-5 w-px bg-violet-200/80" />
-          <span>
-            主屏当前：
-            <strong className="ml-1 text-[#2B1F52]">
-              {currentSeqStage ? currentSeqStage.name : '暂无顺序活动'}
-            </strong>
-          </span>
-          <span className="text-slate-300">|</span>
-          <span>
-            持续开放：
-            <strong className="font-mono text-[15px] font-bold text-emerald-700">
-              {activeContCount}
-            </strong>{' '}
-            项
-          </span>
-          <HelpHint
-            align="left"
-            text="所有开奖结果已自动持久化防刷新丢失，并按全局禁重设置跨环节排重；点击右侧「打开主屏投屏」可弹出独立纯净投屏窗口拖入舞台扩展显示器。"
-          />
-        </div>
-
-        {/* Lifecycle Controls + Launch Independent Main Screen Window */}
-        <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
-          {project.status !== 'live' ? (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus('live')}
-              className="inline-flex h-8 w-[132px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-emerald-700"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              开始正式活动
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus('ended')}
-              className="inline-flex h-8 w-[132px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 text-[13px] font-semibold whitespace-nowrap text-red-700 transition hover:bg-red-600 hover:text-white"
-            >
-              <Square className="h-3 w-3 fill-current" />
-              结束本场活动
-            </button>
-          )}
-
-          {project.status === 'ended' && (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus('preparing')}
-              className="inline-flex h-8 w-[132px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-[13px] font-medium whitespace-nowrap text-[#3F2E72] hover:bg-violet-100"
-            >
-              切回准备中
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => mainScreen && openIndependentScreenWindow(project.id, mainScreen.id)}
-            title="在新窗口打开无边框纯净主屏画面，可直接拖到舞台 HDMI / LED 扩展屏全屏播放"
-            className="inline-flex h-8 w-[132px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#32235D]"
-          >
-            <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
-            打开主屏投屏
-          </button>
-        </div>
-      </div>
-
-      {/* Main 3-Column Control Deck */}
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F3F4F8] text-slate-900">
+      {/* Main 3-Column Control Deck (Sidebars flush against top header) */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* LEFT: Sequential Stage Cue Queue */}
-        <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-y-auto border-b border-violet-200/90 bg-[#F7F5FE] p-4 lg:w-[272px] lg:border-r lg:border-b-0">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-              <ListOrdered className="h-4 w-4 text-violet-600" />
-              主屏顺序环节队列
-            </span>
-            <span className="font-mono text-[13px] text-slate-500">
+        <aside className="flex min-h-0 w-full shrink-0 flex-col border-b border-slate-200/90 bg-[#F8F9FC] lg:w-[272px] lg:border-r lg:border-b-0">
+          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-4 whitespace-nowrap">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#4F46E5]">
+                <ListOrdered className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate text-[14px] font-bold tracking-tight text-slate-900">
+                主屏顺序环节队列
+              </span>
+            </div>
+            <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[12px] font-semibold text-[#4F46E5]">
               {liveState.completedUids.length}/{sequentialStages.length}
             </span>
           </div>
 
-          <div className="mt-3 space-y-2">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3.5">
             {sequentialStages.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-violet-300 bg-white p-6 text-center text-[13px] text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-[13px] text-slate-400">
                 请先在「活动编排」中添加顺序活动
               </div>
             ) : (
@@ -422,10 +360,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                     onClick={() => setActiveSeqIdx(idx)}
                     className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border p-3 text-left transition ${
                       isActive
-                        ? 'border-[#3F2E72] bg-[#3F2E72] text-white shadow-sm'
+                        ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-sm'
                         : isDone
                           ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-                          : 'border-violet-200/80 bg-white text-slate-800 hover:border-violet-400'
+                          : 'border-slate-200/80 bg-white text-slate-800 hover:border-indigo-300'
                     }`}
                   >
                     <div className="min-w-0">
@@ -433,10 +371,10 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                         <span
                           className={`inline-flex min-w-[30px] items-center justify-center rounded px-1.5 py-0.5 font-mono text-[15px] font-bold ${
                             isActive
-                              ? 'bg-amber-400 text-slate-950'
+                              ? 'bg-white/20 text-white'
                               : isDone
-                                ? 'bg-emerald-200 text-emerald-900'
-                                : 'bg-violet-100 text-violet-800'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-indigo-50 text-[#4F46E5]'
                           }`}
                         >
                           {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
@@ -445,7 +383,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                       </div>
                       <div
                         className={`mt-1 truncate text-[13px] ${
-                          isActive ? 'text-violet-200' : 'text-slate-500'
+                          isActive ? 'text-indigo-100' : 'text-slate-500'
                         }`}
                       >
                         {st.play} · 投放：{getShortScreenName(st.assignedScreenIds[0] ?? 'screen-main')}
@@ -454,7 +392,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
                     <span className="shrink-0 text-[13px] font-semibold">
                       {isActive ? (
-                        <span className="rounded bg-white/20 px-1.5 py-0.5 text-amber-200">
+                        <span className="rounded bg-white/18 px-1.5 py-0.5 text-indigo-100">
                           控场中
                         </span>
                       ) : isDone ? (
@@ -470,17 +408,85 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
           </div>
         </aside>
 
-        {/* CENTER: Exact Main Screen Mirror (1:1 with 大屏设置) + Modular Game Operator Bars */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-5">
-          <div className="mx-auto w-full max-w-5xl space-y-4">
-            <div className="rounded-2xl border border-violet-200/90 bg-white p-3 shadow-sm">
+        {/* CENTER: Live Control Strip + Main Screen Mirror + Operator Bars */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-5">
+            <div className="mx-auto w-full max-w-5xl space-y-4">
+              {/* Compact Live Control Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-white/95 px-4 py-2.5 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-slate-600">
+                  <h1 className="text-[15px] font-bold text-slate-900">活动控制台</h1>
+                  <span className="h-4 w-px bg-slate-200/80" />
+                  <span>
+                    主屏当前：
+                    <strong className="ml-1 text-slate-900">
+                      {currentSeqStage ? currentSeqStage.name : '暂无顺序活动'}
+                    </strong>
+                  </span>
+                  <span className="text-slate-300">|</span>
+                  <span>
+                    持续开放：
+                    <strong className="font-mono text-[15px] font-bold text-emerald-700">
+                      {activeContCount}
+                    </strong>{' '}
+                    项
+                  </span>
+                  <HelpHint
+                    align="left"
+                    text="所有开奖结果已自动持久化防刷新丢失，并按全局禁重设置跨环节排重；点击右侧「打开主屏投屏」可弹出独立纯净投屏窗口拖入舞台扩展显示器。"
+                  />
+                </div>
+
+                <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+                  {project.status !== 'live' ? (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateStatus('live')}
+                      className="inline-flex h-8 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-emerald-700"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      开始正式活动
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateStatus('ended')}
+                      className="inline-flex h-8 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 text-[13px] font-semibold whitespace-nowrap text-red-700 transition hover:bg-red-600 hover:text-white"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      结束本场活动
+                    </button>
+                  )}
+
+                  {project.status === 'ended' && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateStatus('preparing')}
+                      className="inline-flex h-8 w-[112px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-indigo-50/60 text-[13px] font-medium whitespace-nowrap text-[#4F46E5] hover:bg-indigo-50"
+                    >
+                      切回准备中
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => mainScreen && openIndependentScreenWindow(project.id, mainScreen.id)}
+                    title="在新窗口打开无边框纯净主屏画面，可直接拖到舞台 HDMI / LED 扩展屏全屏播放"
+                    className="inline-flex h-8 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#4338CA]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
+                    打开主屏投屏
+                  </button>
+                </div>
+              </div>
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm">
               <div className="mb-2.5 flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap px-1 text-[13px]">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[13px] font-semibold text-emerald-800">
                     <Radio className="h-3 w-3" />
                     主屏实时画面
                   </span>
-                  <span className="truncate font-bold text-[#2B1F52]">
+                  <span className="truncate font-bold text-slate-900">
                     {currentSeqStage?.name ?? '等待开启'}
                   </span>
                 </div>
@@ -589,6 +595,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                 onStartGuess={handleStartGuess}
                 onCloseGuess={handleCloseGuess}
                 onRevealGuess={handleRevealGuess}
+                onSetTarget={handleSetGuessTarget}
                 onNextStage={markCompleteAndNext}
               />
             )}
@@ -619,12 +626,12 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
 
             {/* Cue Step Transport Controls */}
             {sequentialStages.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-white p-3.5 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                 <button
                   type="button"
                   disabled={safeSeqIdx <= 0}
                   onClick={() => setActiveSeqIdx(safeSeqIdx - 1)}
-                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 text-[13px] font-medium whitespace-nowrap text-slate-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 text-[13px] font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   上一环节
@@ -633,7 +640,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={markCompleteAndNext}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 px-5 text-[13px] font-semibold text-slate-950 shadow-xs transition hover:brightness-105"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#4F46E5] px-5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#4338CA]"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   {safeSeqIdx < sequentialStages.length - 1
@@ -645,7 +652,7 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
                   type="button"
                   disabled={safeSeqIdx >= sequentialStages.length - 1}
                   onClick={() => setActiveSeqIdx(safeSeqIdx + 1)}
-                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 text-[13px] font-medium whitespace-nowrap text-slate-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 text-[13px] font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   下一环节
                   <ChevronRight className="h-4 w-4" />
@@ -653,7 +660,8 @@ export const LiveConsoleWorkspace: React.FC<LiveConsoleWorkspaceProps> = ({
               </div>
             )}
           </div>
-        </main>
+          </main>
+        </div>
 
         <LiveConsoleSidebar {...{ project, continuousStages, danmakuVisible, getShortScreenName,
           onToggleStageEnabled, onUpdateLiveState, onBroadcastNotice }} />
