@@ -1,5 +1,5 @@
 import { RedPacketSettings } from './RedPacketSettings';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Plus,
@@ -7,7 +7,6 @@ import {
   Gift,
   SlidersHorizontal,
   ShieldCheck,
-  PlayCircle,
   RotateCcw,
   Trash2,
   Check,
@@ -45,8 +44,14 @@ interface UnifiedStageSettingsDrawerProps {
   roster: RosterConfig;
   globalNoRepeat: boolean;
   onUpdateStage: (uid: string, patch: Partial<StudioStage>) => void;
-  onOpenPrizePool: () => void;
-  onOpenScreenEditor: (uid: string) => void;
+  onApplyDisplaySettingsToAll?: (
+    displayPatch: Pick<
+      StageUnifiedSettings,
+      'showAvatar' | 'displayFieldKeys' | 'winDisplayFieldKeys' | 'maskSensitiveFields'
+    >
+  ) => void;
+  onOpenPrizePool?: () => void;
+  onOpenScreenEditor?: (uid: string) => void;
   onClose: () => void;
 }
 
@@ -77,7 +82,7 @@ const ToggleSwitch: React.FC<{
     aria-checked={checked}
     onClick={onChange}
     className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-      checked ? 'bg-[#4B3688]' : 'bg-slate-300'
+      checked ? 'bg-[#4F46E5]' : 'bg-slate-300'
     }`}
   >
     <span
@@ -97,13 +102,41 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
   roster,
   globalNoRepeat,
   onUpdateStage,
-  onOpenPrizePool,
-  onOpenScreenEditor,
+  onApplyDisplaySettingsToAll,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<DrawerTab>('basic');
-  const [dryRunOpen, setDryRunOpen] = useState(false);
+  const [winnerCountDrafts, setWinnerCountDrafts] = useState<Record<string, string>>({});
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const initialSnapshotRef = useRef<{ uid: string; snapshot: StudioStage }>({
+    uid: stage.uid,
+    snapshot: JSON.parse(JSON.stringify(stage)) as StudioStage,
+  });
+
+  useEffect(() => {
+    if (initialSnapshotRef.current.uid !== stage.uid) {
+      initialSnapshotRef.current = {
+        uid: stage.uid,
+        snapshot: JSON.parse(JSON.stringify(stage)) as StudioStage,
+      };
+      setExitConfirmOpen(false);
+    }
+  }, [stage]);
+
+  const handleDiscardAndExit = () => {
+    const snap = initialSnapshotRef.current.snapshot;
+    onUpdateStage(stage.uid, {
+      name: snap.name,
+      play: snap.play,
+      quota: snap.quota,
+      remark: snap.remark,
+      enabled: snap.enabled,
+      settings: snap.settings ? (JSON.parse(JSON.stringify(snap.settings)) as StageUnifiedSettings) : undefined,
+    });
+    setExitConfirmOpen(false);
+    onClose();
+  };
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
   const [newAnnouncement, setNewAnnouncement] = useState('');
   const [pendingDeleteNoticeIdx, setPendingDeleteNoticeIdx] = useState<number | null>(null);
@@ -242,6 +275,52 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
     });
   };
 
+  const isAllStagesDisplayEqual = useMemo(() => {
+    if (allStages.length <= 1) return true;
+    const curAvatar = settings.showAvatar !== false;
+    const curKeys = JSON.stringify(settings.displayFieldKeys);
+    const curMask = Boolean(settings.maskSensitiveFields);
+    return allStages.every((st) => {
+      const s = st.settings ?? createDefaultStageSettings(st, prizePool, roster.fields);
+      return (
+        (s.showAvatar !== false) === curAvatar &&
+        JSON.stringify(s.displayFieldKeys) === curKeys &&
+        Boolean(s.maskSensitiveFields) === curMask
+      );
+    });
+  }, [allStages, settings, prizePool, roster.fields]);
+
+  const [globalDisplaySync, setGlobalDisplaySync] = useState<boolean>(isAllStagesDisplayEqual);
+
+  useEffect(() => {
+    setGlobalDisplaySync(isAllStagesDisplayEqual);
+  }, [stage.uid]);
+
+  const applyDisplayPatch = (
+    patch: Partial<
+      Pick<
+        StageUnifiedSettings,
+        'showAvatar' | 'displayFieldKeys' | 'winDisplayFieldKeys' | 'maskSensitiveFields'
+      >
+    >
+  ) => {
+    const nextDisplay = {
+      showAvatar: patch.showAvatar ?? (settings.showAvatar !== false),
+      displayFieldKeys: patch.displayFieldKeys ?? [...settings.displayFieldKeys],
+      winDisplayFieldKeys:
+        patch.winDisplayFieldKeys ?? patch.displayFieldKeys ?? [...settings.displayFieldKeys],
+      maskSensitiveFields: patch.maskSensitiveFields ?? settings.maskSensitiveFields,
+    };
+    if (globalDisplaySync && onApplyDisplaySettingsToAll) {
+      onApplyDisplaySettingsToAll(nextDisplay);
+    } else {
+      updateSettings({
+        overrideDisplayFields: true,
+        ...nextDisplay,
+      });
+    }
+  };
+
   const toggleDisplayFieldKey = (key: string) => {
     const list =
       settings.displayFieldKeys && settings.displayFieldKeys.length > 0
@@ -250,8 +329,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
     const exists = list.includes(key);
     if (exists && list.length <= 1) return;
     const nextKeys = exists ? list.filter((k) => k !== key) : [...list, key];
-    updateSettings({
-      overrideDisplayFields: true,
+    applyDisplayPatch({
       displayFieldKeys: nextKeys,
       winDisplayFieldKeys: nextKeys,
     });
@@ -273,8 +351,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
     setResetConfirmOpen(false);
   };
 
-  const accentBg = isContinuous ? 'bg-emerald-600' : 'bg-[#3F2E72]';
-  const accentSoftBg = isContinuous ? 'bg-emerald-50/70' : 'bg-[#F5F2FC]';
+  const accentBg = isContinuous ? 'bg-emerald-600' : 'bg-[#4F46E5]';
+  const accentSoftBg = isContinuous ? 'bg-emerald-50/70' : 'bg-slate-50';
 
   return (
     /* Unified right-side slide-over drawer strictly inside the below-header container */
@@ -288,11 +366,11 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
         role="dialog"
         aria-modal="true"
         aria-label="编辑活动设置"
-        className="pointer-events-auto relative flex h-full w-full max-w-[500px] flex-col border-l border-violet-200 bg-white text-slate-900 shadow-2xl"
+        className="pointer-events-auto relative flex h-full w-full max-w-[500px] flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl"
       >
         {/* Header */}
         <div
-          className={`flex flex-nowrap items-center justify-between gap-2 border-b border-violet-100 px-5 py-3.5 whitespace-nowrap ${accentSoftBg}`}
+          className={`flex flex-nowrap items-center justify-between gap-2 border-b border-slate-200/70 px-5 py-3.5 whitespace-nowrap ${accentSoftBg}`}
         >
           <div className="flex min-w-0 items-center gap-2">
             <span
@@ -300,7 +378,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
             >
               环节 {stageIndex + 1 < 10 ? `0${stageIndex + 1}` : stageIndex + 1}
             </span>
-            <h2 className="truncate text-[15px] font-bold text-[#2B1F52]">活动设置</h2>
+            <h2 className="truncate text-[15px] font-bold text-slate-900">活动设置</h2>
             <span
               className={`shrink-0 rounded-md border px-2 py-0.5 text-[13px] font-medium ${categoryBadgeClass}`}
             >
@@ -318,7 +396,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
         </div>
 
         {/* 3 Equal-Width Horizontal Tabs: 基础信息 | 玩法设置 | 显示设置 */}
-        <div className="grid grid-cols-3 gap-1.5 border-b border-violet-100 bg-white px-5 py-2.5">
+        <div className="grid grid-cols-3 gap-1.5 border-b border-slate-200/70 bg-white px-5 py-2.5">
           {DRAWER_TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -332,8 +410,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                   active
                     ? isContinuous
                       ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
-                      : 'border-[#3F2E72] bg-[#3F2E72] text-white shadow-2xs'
-                    : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-violet-300 hover:text-slate-950'
+                      : 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-2xs'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:text-slate-950'
                 }`}
               >
                 {tab.label}
@@ -343,14 +421,14 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
         </div>
 
         {/* Scrollable Tab Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto bg-[#FAF9FE] px-5 py-4 text-[13px]">
+        <div className="flex-1 space-y-5 overflow-y-auto bg-slate-50/80 px-5 py-4 text-[13px]">
           {/* ==================== TAB 1: 基础信息 ==================== */}
           {activeTab === 'basic' && (
             <>
               {/* 基础信息 */}
-              <div className="space-y-3.5 rounded-xl border border-violet-100 bg-white p-4">
+              <div className="space-y-3.5 rounded-xl border border-slate-200/70 bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-bold text-[#2B1F52]">基础信息</span>
+                  <span className="text-[14px] font-bold text-slate-900">基础信息</span>
                   <div className="inline-flex items-center gap-2 whitespace-nowrap">
                     <span className="text-[13px] text-slate-600">启用本环节</span>
                     <ToggleSwitch
@@ -367,18 +445,18 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     type="text"
                     value={stage.name}
                     onChange={(e) => onUpdateStage(stage.uid, { name: e.target.value })}
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 bg-white px-3 text-[13px] font-medium text-slate-900 outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-900 outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700">备注 / 主持词</label>
+                  <label className="block font-semibold text-slate-700">备注</label>
                   <textarea
                     rows={2}
                     value={stage.remark}
                     onChange={(e) => onUpdateStage(stage.uid, { remark: e.target.value })}
-                    placeholder="主持人提示、发奖说明或现场注意事项..."
-                    className="mt-1.5 w-full resize-none rounded-lg border border-violet-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none focus:border-violet-500"
+                    placeholder="填写环节备注或现场注意事项..."
+                    className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -386,7 +464,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
               {(stage.moduleId.includes('danmaku') || /弹幕/.test(stage.name + stage.play)) && (
                 <label className="block rounded-xl bg-white p-4 font-semibold text-slate-700">
                   弹幕审核方式
-                  <select className="mt-2 w-full rounded-lg border border-violet-200 p-2"
+                  <select className="mt-2 w-full rounded-lg border border-slate-200 p-2"
                     value={settings.danmakuAuditMode ?? 'autoFilter'}
                     onChange={(e) => updateSettings({ danmakuAuditMode: e.target.value as DanmakuAuditMode })}>
                     <option value="autoFilter">自动过滤，敏感内容转人工审核</option>
@@ -397,9 +475,9 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
               )}
 
               {/* 参与范围与准入 */}
-              <div className="space-y-3.5 rounded-xl border border-violet-100 bg-white p-4">
+              <div className="space-y-3.5 rounded-xl border border-slate-200/70 bg-white p-4">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[14px] font-bold text-[#2B1F52]">参与范围与准入</span>
+                  <span className="text-[14px] font-bold text-slate-900">参与范围与准入</span>
                   <HelpHint
                     align="left"
                     text="默认复用「人员管理」全局名单与表单字段；可按本环节需要缩小参与人群。"
@@ -420,8 +498,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       onClick={() => updateSettings({ eligibilityMode: opt.id })}
                       className={`inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                         settings.eligibilityMode === opt.id
-                          ? 'border-[#3F2E72] bg-[#3F2E72] text-white'
-                          : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                          ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                       }`}
                     >
                       {opt.label}
@@ -430,7 +508,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                 </div>
 
                 {settings.eligibilityMode === 'groups' && (
-                  <div className="flex flex-wrap gap-1.5 rounded-lg border border-violet-100 bg-[#FAF9FE] p-2.5">
+                  <div className="flex flex-wrap gap-1.5 rounded-lg border border-slate-200/70 bg-slate-50/80 p-2.5">
                     {departmentGroups.length === 0 ? (
                       <span className="text-[13px] text-slate-400">当前名单暂无部门字段</span>
                     ) : (
@@ -444,7 +522,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                             className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-[13px] font-medium whitespace-nowrap transition ${
                               checked
                                 ? 'border-emerald-600 bg-emerald-600 text-white'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                             }`}
                           >
                             {checked && <Check className="h-3.5 w-3.5" />}
@@ -487,16 +565,16 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
 
               {/* 重复中奖策略（仅发奖类活动显示） */}
               {isPrizeEligible && (
-                <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                   <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[14px] font-bold text-[#2B1F52]">重复中奖策略</span>
+                      <span className="text-[14px] font-bold text-slate-900">重复中奖策略</span>
                       <HelpHint
                         align="left"
                         text="跟随全局：同步顶部「禁止重复中奖」总开关；不计入全局：本环节中奖不占用后续大奖资格；允许重复：本环节内可重复中奖。"
                       />
                     </div>
-                    <span className="text-[13px] font-medium text-violet-700">
+                    <span className="text-[13px] font-medium text-indigo-600">
                       全局：{globalNoRepeat ? '禁重' : '允许'}
                     </span>
                   </div>
@@ -515,8 +593,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                         onClick={() => updateSettings({ repeatWinPolicy: opt.id })}
                         className={`inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                           settings.repeatWinPolicy === opt.id
-                            ? 'border-[#3F2E72] bg-[#3F2E72] text-white'
-                            : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                            ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                         }`}
                       >
                         {opt.label}
@@ -532,17 +610,17 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           {activeTab === 'gameplay' && (
             <>
               {!isHorseRaceStage(stage) && !isRedPacketStage(stage) && (
-              <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+              <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                 <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
                     <Gift className="h-4 w-4 text-red-500" />
-                    <span className="text-[14px] font-bold text-[#2B1F52]">抽奖轮次</span>
+                    <span className="text-[14px] font-bold text-slate-900">抽奖轮次</span>
                     <HelpHint
                       align="left"
                       text="每轮独立设置中奖人数、奖品名称与图片，供现场各互动环节按轮次开奖展示。"
                     />
                     <span className="ml-1 font-mono text-[13px] text-slate-600">
-                      <strong className="text-[15px] font-bold text-[#2B1F52]">
+                      <strong className="text-[15px] font-bold text-slate-900">
                         {rollRounds.length}
                       </strong>{' '}
                       轮 ·{' '}
@@ -561,7 +639,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       setNewRoundImageUrl('');
                       setAddRoundOpen(true);
                     }}
-                    className="inline-flex h-8 w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#32235D]"
+                    className="inline-flex h-8 w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#4338CA]"
                   >
                     <Plus className="h-4 w-4" />
                     新增轮次
@@ -576,7 +654,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       {rollRounds.map((round, idx) => (
                         <div
                           key={round.id}
-                          className="space-y-2 rounded-xl border border-violet-200/80 bg-[#FAF9FE] p-3"
+                          className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3"
                         >
                           <div className="flex flex-nowrap items-center gap-2">
                             <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-red-500 font-mono text-[15px] font-bold leading-none text-white">
@@ -589,12 +667,12 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                                 handleUpdateRound(round.id, { label: e.target.value })
                               }
                               aria-label="轮次名称"
-                              className="h-8 min-w-0 flex-1 rounded-lg border border-violet-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 outline-none focus:border-violet-500"
+                              className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 outline-none focus:border-indigo-500"
                             />
-                            {/* 本轮中奖人数（决定大屏同时滚动卡片数） */}
+                            {/* 本轮中奖人数（支持直接输入或点按加减） */}
                             <div
-                              title="本轮中奖人数（决定大屏同时滚动卡片数）"
-                              className="inline-flex h-8 w-[92px] shrink-0 items-center justify-between rounded-lg border border-violet-200 bg-white"
+                              title="本轮中奖人数（可直接输入数字或点按加减）"
+                              className="inline-flex h-8 w-[104px] shrink-0 items-center justify-between overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-indigo-500"
                             >
                               <button
                                 type="button"
@@ -604,22 +682,51 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                                   })
                                 }
                                 aria-label="减少人数"
-                                className="flex h-full w-7 cursor-pointer items-center justify-center text-slate-600 hover:bg-violet-50"
+                                className="flex h-full w-7 shrink-0 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-50"
                               >
                                 <Minus className="h-3 w-3" />
                               </button>
-                              <span className="font-mono text-[15px] font-bold text-slate-900 tabular-nums">
-                                {round.winnerCount}
-                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={999}
+                                aria-label={`${round.label}中奖人数`}
+                                value={winnerCountDrafts[round.id] ?? String(round.winnerCount)}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  setWinnerCountDrafts((prev) => ({ ...prev, [round.id]: raw }));
+                                  if (raw.trim() === '') return;
+                                  const parsed = Math.floor(Number(raw));
+                                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                                    handleUpdateRound(round.id, {
+                                      winnerCount: Math.max(1, Math.min(999, parsed)),
+                                    });
+                                  }
+                                }}
+                                onBlur={() => {
+                                  const raw = winnerCountDrafts[round.id];
+                                  setWinnerCountDrafts((prev) => {
+                                    const next = { ...prev };
+                                    delete next[round.id];
+                                    return next;
+                                  });
+                                  if (raw === undefined) return;
+                                  const parsed = Math.floor(Number(raw));
+                                  const safe = Number.isNaN(parsed) ? round.winnerCount : Math.max(1, Math.min(999, parsed));
+                                  handleUpdateRound(round.id, { winnerCount: safe });
+                                }}
+                                onFocus={(e) => e.currentTarget.select()}
+                                className="h-full w-full min-w-0 [appearance:textfield] bg-transparent text-center font-mono text-[14px] font-bold text-slate-900 tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              />
                               <button
                                 type="button"
                                 onClick={() =>
                                   handleUpdateRound(round.id, {
-                                    winnerCount: Math.min(20, round.winnerCount + 1),
+                                    winnerCount: Math.min(999, round.winnerCount + 1),
                                   })
                                 }
                                 aria-label="增加人数"
-                                className="flex h-full w-7 cursor-pointer items-center justify-center text-slate-600 hover:bg-violet-50"
+                                className="flex h-full w-7 shrink-0 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-50"
                               >
                                 <Plus className="h-3 w-3" />
                               </button>
@@ -644,7 +751,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                               type="button"
                               onClick={() => roundRowFileRefs.current[round.id]?.click()}
                               title="点击上传或更换本轮奖品图片"
-                              className="group relative h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-violet-200 bg-white"
+                              className="group relative h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-slate-200 bg-white"
                             >
                               <img
                                 src={round.prizeImageUrl}
@@ -678,7 +785,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                               }
                               placeholder="本轮奖品名称"
                               aria-label="本轮奖品名称"
-                              className="h-9 min-w-0 flex-1 rounded-lg border border-violet-200 bg-white px-2.5 text-[13px] font-medium text-slate-900 outline-none focus:border-violet-500"
+                              className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-900 outline-none focus:border-indigo-500"
                             />
                           </div>
                         </div>
@@ -690,7 +797,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                 <RedPacketSettings value={settings.redPacketRounds}
                   onChange={redPacketRounds => updateSettings({ redPacketRounds })} />
               ) : isHorseRaceStage(stage) ? (
-                <section className="space-y-4 rounded-xl bg-white p-4 text-sm text-violet-950">
+                <section className="space-y-4 rounded-xl bg-white p-4 text-sm text-slate-900">
                   <h3 className="font-bold">🏇 疯狂摇一摇赛马</h3>
                   <label className="flex justify-between">比赛时长（秒）
                     <input type="number" min={1} max={600} className="w-24 rounded border px-2"
@@ -713,10 +820,10 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
               ) : isRollingLottery ? (
                 <>
                   {/* 滚动速度 */}
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center gap-1.5">
-                      <SlidersHorizontal className="h-4 w-4 text-violet-600" />
-                      <span className="text-[14px] font-bold text-[#2B1F52]">滚动速度</span>
+                      <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
+                      <span className="text-[14px] font-bold text-slate-900">滚动速度</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       {(
@@ -732,8 +839,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                           onClick={() => updateSettings({ scrollSpeed: opt.id })}
                           className={`inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                             settings.scrollSpeed === opt.id
-                              ? 'border-[#3F2E72] bg-[#3F2E72] text-white'
-                              : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                              ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                           }`}
                         >
                           {opt.label}
@@ -743,10 +850,10 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                   </div>
 
                   {/* 现场流程控制 */}
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center gap-1.5">
                       <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                      <span className="text-[14px] font-bold text-[#2B1F52]">现场流程控制</span>
+                      <span className="text-[14px] font-bold text-slate-900">现场流程控制</span>
                     </div>
 
                     <div className="flex items-center justify-between">
@@ -784,14 +891,14 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
               ) : isNumberGuess ? (
                 <>
                   {/* 数字竞猜抽奖：目标数字 & 小数开关 */}
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <SlidersHorizontal className="h-4 w-4 text-violet-600" />
-                        <span className="text-[14px] font-bold text-[#2B1F52]">目标数字设置</span>
+                        <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
+                        <span className="text-[14px] font-bold text-slate-900">目标数字设置</span>
                         <HelpHint
                           align="left"
-                          text="设定本轮开奖目标数字；开启「包含小数」后可输入带小数点的目标值。"
+                          text="可选择提前预设目标数字，或选择「游戏中输入」在现场活动控制台实时录入目标数字后再开奖。"
                         />
                       </div>
                       <div className="inline-flex items-center gap-2">
@@ -815,36 +922,68 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="guess-target-number"
-                        className="block text-[13px] font-medium text-slate-700"
-                      >
-                        目标数字{settings.guessAllowDecimal ? '（支持小数）' : '（仅整数）'}
-                      </label>
-                      <input
-                        id="guess-target-number"
-                        type="number"
-                        step={settings.guessAllowDecimal ? 'any' : '1'}
-                        value={settings.guessTargetNumber ?? '618'}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          if (!settings.guessAllowDecimal && raw.includes('.')) {
-                            updateSettings({ guessTargetNumber: raw.split('.')[0] });
-                            return;
-                          }
-                          updateSettings({ guessTargetNumber: raw });
-                        }}
-                        placeholder={settings.guessAllowDecimal ? '例如：618.52' : '例如：618'}
-                        className="h-9 w-full rounded-lg border border-violet-200 bg-[#FAF9FE] px-3 font-mono text-[15px] font-semibold text-slate-900 outline-none focus:border-violet-500 focus:bg-white"
-                      />
+                    {/* 目标数字录入方式选择：预先输入 / 游戏中输入 */}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'preset', label: '预先输入数字' },
+                          { id: 'live', label: '游戏中输入' },
+                        ] as const
+                      ).map((mode) => {
+                        const active = (settings.guessTargetMode ?? 'preset') === mode.id;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => updateSettings({ guessTargetMode: mode.id })}
+                            className={`h-8 cursor-pointer rounded-lg border text-[13px] font-semibold transition ${
+                              active
+                                ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-2xs'
+                                : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-300 hover:text-slate-900'
+                            }`}
+                          >
+                            {mode.label}
+                          </button>
+                        );
+                      })}
                     </div>
+
+                    {(settings.guessTargetMode ?? 'preset') === 'preset' ? (
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="guess-target-number"
+                          className="block text-[13px] font-medium text-slate-700"
+                        >
+                          目标数字{settings.guessAllowDecimal ? '（支持小数）' : '（仅整数）'}
+                        </label>
+                        <input
+                          id="guess-target-number"
+                          type="number"
+                          step={settings.guessAllowDecimal ? 'any' : '1'}
+                          value={settings.guessTargetNumber ?? '618'}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (!settings.guessAllowDecimal && raw.includes('.')) {
+                              updateSettings({ guessTargetNumber: raw.split('.')[0] });
+                              return;
+                            }
+                            updateSettings({ guessTargetNumber: raw });
+                          }}
+                          placeholder={settings.guessAllowDecimal ? '例如：618.52' : '例如：618'}
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-3 font-mono text-[15px] font-semibold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
+                        />
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 text-[12.5px] leading-relaxed text-indigo-900">
+                        无需提前填数。活动开始后或停止收卷后，管理员可在「活动控制台」现场输入目标数字再开奖公布。
+                      </div>
+                    )}
                   </div>
 
                   {/* 允许玩家填写的数字数量 */}
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="text-[14px] font-bold text-[#2B1F52]">玩家填写数量</span>
+                      <span className="text-[14px] font-bold text-slate-900">玩家填写数量</span>
                       <HelpHint
                         align="left"
                         text="限制每位玩家在本环节最多可提交的数字个数。"
@@ -855,7 +994,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       <span className="text-[13px] font-medium text-slate-700">
                         允许玩家填写的数字数量
                       </span>
-                      <div className="inline-flex h-9 items-center rounded-lg border border-violet-200 bg-white">
+                      <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white">
                         <button
                           type="button"
                           disabled={(settings.guessMaxDigitsPerPlayer ?? 1) <= 1}
@@ -867,7 +1006,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                               ),
                             })
                           }
-                          className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
                           aria-label="减少数字数量"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -886,7 +1025,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                             });
                           }}
                           aria-label="允许玩家填写的数字数量"
-                          className="h-full w-14 border-x border-violet-100 bg-[#FAF9FE] text-center font-mono text-[15px] font-bold text-[#2B1F52] outline-none"
+                          className="h-full w-14 border-x border-slate-200/70 bg-slate-50/80 text-center font-mono text-[15px] font-bold text-slate-900 outline-none"
                         />
                         <button
                           type="button"
@@ -899,7 +1038,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                               ),
                             })
                           }
-                          className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="flex h-full w-9 cursor-pointer items-center justify-center text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
                           aria-label="增加数字数量"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -909,9 +1048,9 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                   </div>
 
                   {/* 答题倒计时（获奖人数统一由上方「抽奖轮次」设定） */}
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="text-[14px] font-bold text-[#2B1F52]">答题倒计时</span>
+                      <span className="text-[14px] font-bold text-slate-900">答题倒计时</span>
                       <HelpHint
                         align="left"
                         text="开始活动后启动倒计时，主屏随观众提交实时刷新收卷数与分布图。倒计时结束自动停止收卷，开奖人数由上方「抽奖轮次」中奖人数合计决定。"
@@ -921,7 +1060,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     <div className="space-y-2">
                       <div className="flex items-center justify-between whitespace-nowrap">
                         <span className="text-[13px] font-medium text-slate-700">倒计时时长</span>
-                        <span className="font-mono text-[15px] font-bold text-[#2B1F52]">
+                        <span className="font-mono text-[15px] font-bold text-slate-900">
                           {settings.countdownSec} 秒
                         </span>
                       </div>
@@ -935,8 +1074,8 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                               onClick={() => updateSettings({ countdownSec: sec })}
                               className={`inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                                 active
-                                  ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                  : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                                  ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                               }`}
                             >
                               {sec}秒
@@ -956,7 +1095,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                           });
                         }}
                         aria-label="自定义倒计时秒数"
-                        className="h-9 w-full rounded-lg border border-violet-200 bg-[#FAF9FE] px-3 font-mono text-[15px] font-semibold text-slate-900 outline-none focus:border-violet-500 focus:bg-white"
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-3 font-mono text-[15px] font-semibold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
                       />
                     </div>
                   </div>
@@ -968,23 +1107,46 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           {/* ==================== TAB 4: 显示设置 ==================== */}
           {activeTab === 'display' && (
             <>
-              {/* 人员信息显示内容（滑块开关，无独立覆写） */}
-              <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="text-[14px] font-bold text-[#2B1F52]">人员信息显示内容</span>
-                  <HelpHint
-                    align="left"
-                    text="使用右侧滑块控制本环节大屏卡片展示的人员头像与字段内容（至少保留一个字段）。"
-                  />
+              {/* 人员信息显示内容（滑块开关，支持全局一致滑块同步全部环节） */}
+              <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
+                <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[14px] font-bold text-slate-900">人员信息显示内容</span>
+                    <HelpHint
+                      align="left"
+                      text="使用右侧滑块控制本环节大屏卡片展示的人员头像与字段内容（至少保留一个字段）；开启「全局一致」后将实时同步至本活动所有环节。"
+                    />
+                  </div>
+                  {onApplyDisplaySettingsToAll && (
+                    <div className="inline-flex shrink-0 items-center gap-2">
+                      <span className="text-[12.5px] font-medium text-slate-600">全局一致</span>
+                      <ToggleSwitch
+                        checked={globalDisplaySync}
+                        onChange={() => {
+                          const next = !globalDisplaySync;
+                          setGlobalDisplaySync(next);
+                          if (next) {
+                            onApplyDisplaySettingsToAll({
+                              showAvatar: settings.showAvatar !== false,
+                              displayFieldKeys: [...settings.displayFieldKeys],
+                              winDisplayFieldKeys: [...settings.displayFieldKeys],
+                              maskSensitiveFields: settings.maskSensitiveFields,
+                            });
+                          }
+                        }}
+                        ariaLabel="显示设置全局一致"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* 人员头像滑块开关 */}
-                <div className="flex flex-nowrap items-center justify-between gap-2 rounded-lg border border-violet-100 bg-[#FAF9FE] px-3 py-2 whitespace-nowrap">
+                <div className="flex flex-nowrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-slate-50/80 px-3 py-2 whitespace-nowrap">
                   <span className="font-medium text-slate-800">人员头像</span>
                   <ToggleSwitch
                     checked={settings.showAvatar !== false}
                     onChange={() =>
-                      updateSettings({ showAvatar: !(settings.showAvatar !== false) })
+                      applyDisplayPatch({ showAvatar: !(settings.showAvatar !== false) })
                     }
                     ariaLabel="显示人员头像"
                   />
@@ -1001,7 +1163,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     return (
                       <div
                         key={f.key}
-                        className="flex flex-nowrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-[#FAF9FE] px-3 py-2 whitespace-nowrap"
+                        className="flex flex-nowrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 whitespace-nowrap"
                       >
                         <span className="truncate font-medium text-slate-800">{f.label}</span>
                         <ToggleSwitch
@@ -1019,7 +1181,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                   <ToggleSwitch
                     checked={settings.maskSensitiveFields}
                     onChange={() =>
-                      updateSettings({ maskSensitiveFields: !settings.maskSensitiveFields })
+                      applyDisplayPatch({ maskSensitiveFields: !settings.maskSensitiveFields })
                     }
                     ariaLabel="敏感信息脱敏"
                   />
@@ -1048,13 +1210,13 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                   sampleMember?.avatarText || (sampleValues[defaultNameKey] || '林').slice(0, 1);
 
                 return (
-                  <div className="space-y-3 rounded-xl border border-violet-100 bg-white p-4">
+                  <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-4">
                     <div className="flex items-center justify-between whitespace-nowrap">
-                      <span className="text-[14px] font-bold text-[#2B1F52]">大屏展示预览图</span>
+                      <span className="text-[14px] font-bold text-slate-900">大屏展示预览图</span>
                       <span className="text-[13px] text-slate-500">实时联动上方字段</span>
                     </div>
 
-                    <div className="flex flex-col items-center rounded-xl border border-violet-300/50 bg-gradient-to-br from-[#231445] via-[#341C5E] to-[#4A2044] px-5 py-6 text-center shadow-sm">
+                    <div className="flex flex-col items-center rounded-xl border border-slate-200/90 bg-gradient-to-br from-[#231445] via-[#341C5E] to-[#4A2044] px-5 py-6 text-center shadow-sm">
                       {showAvatar && (
                         <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-[18px] font-bold text-slate-950 shadow">
                           {avatarText}
@@ -1090,15 +1252,14 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           )}
         </div>
 
-        {/* Fixed Equal-Width Footer */}
-        <div className="flex flex-nowrap items-center justify-between gap-3 border-t border-violet-100 bg-white px-5 py-3.5 whitespace-nowrap">
+        {/* Fixed Footer */}
+        <div className="flex flex-nowrap items-center justify-between gap-3 border-t border-slate-200/70 bg-white px-5 py-3.5 whitespace-nowrap">
           <button
             type="button"
-            onClick={() => setDryRunOpen(true)}
-            className="inline-flex h-9 w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 text-[13px] font-semibold text-violet-900 transition hover:bg-violet-100"
+            onClick={() => setExitConfirmOpen(true)}
+            className="inline-flex h-9 w-[104px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
           >
-            <PlayCircle className="h-4 w-4" />
-            试跑演练
+            退出
           </button>
 
           <button
@@ -1110,70 +1271,57 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
           </button>
         </div>
 
-        {/* Rule 9: Independent Floating Dry-Run Preview */}
-        {dryRunOpen && (
+        {/* Exit Save Prompt Modal */}
+        {exitConfirmOpen && (
           <div
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/45 p-5 backdrop-blur-[1px]"
-            onClick={() => setDryRunOpen(false)}
+            className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/45 p-5 backdrop-blur-[1px]"
+            onClick={() => setExitConfirmOpen(false)}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="是否保存修改"
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[380px] overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-2xl"
+              className="w-full max-w-[360px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-violet-100 bg-[#F5F2FC] px-5 py-3.5">
-                <h3 className="text-[15px] font-bold text-[#2B1F52]">试跑演练（模拟模式）</h3>
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-3.5">
+                <h3 className="text-[15px] font-bold text-slate-900">是否保存？</h3>
                 <button
                   type="button"
-                  onClick={() => setDryRunOpen(false)}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-violet-100"
+                  onClick={() => setExitConfirmOpen(false)}
+                  aria-label="取消"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="space-y-2.5 p-5 text-[13px] text-slate-700">
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-medium text-emerald-800">
-                  演练不会扣减全局奖品库真实库存，也不会写入正式中奖榜。
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">环节名称</span>
-                  <span className="font-semibold text-slate-900">{stage.name}</span>
-                </div>
-                {isRollingLottery && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">轮次 / 总中奖人数</span>
-                    <span className="font-semibold text-slate-900">
-                      {rollRounds.length} 轮 / {totalRoundWinners} 人
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-slate-500">参与范围</span>
-                  <span className="font-semibold text-slate-900">
-                    {settings.eligibilityMode === 'all'
-                      ? '全部名单'
-                      : settings.eligibilityMode === 'checkedIn'
-                        ? '仅已签到'
-                        : `${settings.selectedGroups.length} 个部门`}
-                  </span>
-                </div>
+              <div className="px-5 py-4 text-[13px] leading-relaxed text-slate-600">
+                退出前是否保存对「<strong className="font-semibold text-slate-900">{stage.name}</strong>」的当前修改？选择「不保存」将还原为打开编辑前的设置。
               </div>
-              <div className="flex justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3">
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3">
                 <button
                   type="button"
-                  onClick={() => setDryRunOpen(false)}
-                  className="inline-flex h-9 w-[104px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-100"
+                  onClick={() => setExitConfirmOpen(false)}
+                  className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100"
                 >
-                  关闭
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDiscardAndExit}
+                  className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-3.5 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                >
+                  不保存
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setDryRunOpen(false);
-                    onOpenScreenEditor(stage.uid);
+                    setExitConfirmOpen(false);
+                    onClose();
                   }}
-                  className="inline-flex h-9 w-[104px] cursor-pointer items-center justify-center rounded-lg bg-[#3F2E72] text-[13px] font-semibold text-white hover:bg-[#33245E]"
+                  className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-lg bg-[#4F46E5] px-4 text-[13px] font-semibold text-white transition hover:bg-[#4338CA]"
                 >
-                  大屏预览
+                  保存
                 </button>
               </div>
             </div>
@@ -1189,14 +1337,14 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
             <form
               onSubmit={handleConfirmAddRound}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-2xl"
+              className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-violet-100 bg-[#F5F2FC] px-5 py-3.5">
-                <h3 className="text-[15px] font-bold text-[#2B1F52]">新增抽奖轮次</h3>
+              <div className="flex items-center justify-between border-b border-slate-200/70 bg-slate-50 px-5 py-3.5">
+                <h3 className="text-[15px] font-bold text-slate-900">新增抽奖轮次</h3>
                 <button
                   type="button"
                   onClick={() => setAddRoundOpen(false)}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-violet-100"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1210,7 +1358,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     value={newRoundLabel}
                     onChange={(e) => setNewRoundLabel(e.target.value)}
                     placeholder={`例如：第 ${rollRounds.length + 1} 轮`}
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-[13px] outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -1223,7 +1371,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     value={newRoundPrizeName}
                     onChange={(e) => setNewRoundPrizeName(e.target.value)}
                     placeholder="例如：特等奖 · iPhone 17 Pro"
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-[13px] outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -1233,7 +1381,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     <button
                       type="button"
                       onClick={() => addRoundFileRef.current?.click()}
-                      className="flex h-16 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-violet-300 bg-[#FAF9FE] text-violet-600 transition hover:border-[#3F2E72]"
+                      className="flex h-16 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50/80 text-indigo-600 transition hover:border-[#4F46E5]"
                     >
                       {newRoundImageUrl ? (
                         <img
@@ -1249,7 +1397,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                       <button
                         type="button"
                         onClick={() => addRoundFileRef.current?.click()}
-                        className="inline-flex h-8 w-[108px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 bg-white text-[13px] font-medium text-[#2B1F52] hover:bg-violet-50"
+                        className="inline-flex h-8 w-[108px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-900 hover:bg-slate-50"
                       >
                         <Upload className="h-3.5 w-3.5" />
                         {newRoundImageUrl ? '更换图片' : '上传图片'}
@@ -1289,7 +1437,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                     onChange={(e) =>
                       setNewRoundCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
                     }
-                    className="mt-1.5 h-9 w-full rounded-lg border border-violet-200 px-3 font-mono text-[15px] font-semibold outline-none focus:border-violet-500"
+                    className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 font-mono text-[15px] font-semibold outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -1303,7 +1451,7 @@ export const UnifiedStageSettingsDrawer: React.FC<UnifiedStageSettingsDrawerProp
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex h-9 w-[96px] cursor-pointer items-center justify-center rounded-lg bg-[#3F2E72] text-[13px] font-semibold text-white hover:bg-[#32235D]"
+                  className="inline-flex h-9 w-[96px] cursor-pointer items-center justify-center rounded-lg bg-[#4F46E5] text-[13px] font-semibold text-white hover:bg-[#4338CA]"
                 >
                   确认新增
                 </button>

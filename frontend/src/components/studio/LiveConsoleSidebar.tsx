@@ -28,8 +28,8 @@ function NoticeForm({ project, onUpdateLiveState, onBroadcastNotice }: NoticePro
   };
 
   return (
-    <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-      <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
         <Sparkles className="h-3.5 w-3.5 text-amber-500" />
         全屏即时公告推送
       </div>
@@ -39,11 +39,11 @@ function NoticeForm({ project, onUpdateLiveState, onBroadcastNotice }: NoticePro
           value={noticeText}
           onChange={(e) => setNoticeText(e.target.value)}
           placeholder="输入公告内容，一键推送至所有在线大屏..."
-          className="w-full resize-none rounded-lg border border-violet-200 bg-[#FAF9FE] px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
+          className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
         />
         <button
           type="submit"
-          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold text-white transition hover:bg-[#32235D]"
+          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold text-white transition hover:bg-[#4338CA]"
         >
           <Send className="h-3.5 w-3.5" />
           立即推送至大屏
@@ -68,10 +68,10 @@ function NoticeForm({ project, onUpdateLiveState, onBroadcastNotice }: NoticePro
 function OutputWindows({ project }: Pick<SidebarProps, 'project'>) {
   const subScreens = project.screens.filter((s) => s.role === 'sub');
   return (
-    subScreens.length > 0 && <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
+    subScreens.length > 0 && <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
       <div className="flex items-center justify-between whitespace-nowrap">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-          <Monitor className="h-3.5 w-3.5 text-violet-700" />
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
+          <Monitor className="h-3.5 w-3.5 text-indigo-600" />
           副屏独立投屏窗口
         </span>
         <HelpHint
@@ -83,13 +83,13 @@ function OutputWindows({ project }: Pick<SidebarProps, 'project'>) {
         {subScreens.map((sc) => (
           <div
             key={sc.id}
-            className="flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-violet-100 bg-[#FAF9FE] px-3 py-2 text-[13px] whitespace-nowrap"
+            className="flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-slate-50/80 px-3 py-2 text-[13px] whitespace-nowrap"
           >
             <span className="truncate font-semibold text-slate-800">{sc.name}</span>
             <button
               type="button"
               onClick={() => openIndependentScreenWindow(project.id, sc.id)}
-              className="inline-flex h-7 w-[88px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-violet-200 bg-white text-[13px] font-medium text-[#3F2E72] transition hover:bg-[#3F2E72] hover:text-white"
+              className="inline-flex h-7 w-[88px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-200 bg-white text-[13px] font-medium text-[#4F46E5] transition hover:bg-[#4F46E5] hover:text-white"
             >
               <ExternalLink className="h-3 w-3" />
               弹出投屏
@@ -104,9 +104,9 @@ function OutputWindows({ project }: Pick<SidebarProps, 'project'>) {
 function ContinuousStages({ continuousStages, onToggleStageEnabled, getShortScreenName }:
   Pick<SidebarProps, 'continuousStages' | 'onToggleStageEnabled' | 'getShortScreenName'>) {
   return (
-    <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
           <Radio className="h-3.5 w-3.5 text-emerald-600" />
           副屏持续活动总控
         </span>
@@ -178,7 +178,7 @@ function ContinuousStages({ continuousStages, onToggleStageEnabled, getShortScre
 export function LiveConsoleSidebar({ project, continuousStages, danmakuVisible, getShortScreenName,
   onToggleStageEnabled, onUpdateLiveState, onBroadcastNotice }: SidebarProps) {
   return (
-    <aside className="flex min-h-0 w-full shrink-0 flex-col space-y-4 overflow-y-auto border-t border-violet-200/90 bg-[#F7F5FE] p-4 lg:w-[340px] lg:border-t-0 lg:border-l">
+    <aside className="flex min-h-0 w-full shrink-0 flex-col space-y-4 overflow-y-auto border-t border-slate-200/90 bg-[#F8F9FC] p-4 lg:w-[340px] lg:border-t-0 lg:border-l">
       <LiveDanmakuControlPanel projectId={project.id} visible={danmakuVisible}
         onToggle={() => onUpdateLiveState((prev) => ({ ...prev, danmakuVisible: !danmakuVisible }))} />
       <OutputWindows project={project} />

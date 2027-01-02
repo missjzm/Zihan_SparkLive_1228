@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
   Search,
   GripVertical,
@@ -24,7 +24,6 @@ import {
   Pause,
   Play,
   LayoutGrid,
-  List,
   Pencil,
   CircleHelp,
   Award,
@@ -33,7 +32,6 @@ import {
   ListOrdered,
   Radio,
   Monitor,
-  SlidersHorizontal,
   Lock,
 } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
@@ -134,39 +132,39 @@ const CATEGORY_THEME: Record<
 > = {
   核心抽奖: {
     shortLabel: '抽奖类',
-    leftBar: 'bg-red-500',
-    cardTint: 'border-red-200/90 bg-red-50/85 hover:border-red-400 hover:bg-red-50',
-    iconWrap: 'bg-red-500 text-white shadow-2xs',
-    numBadge: 'bg-red-500 text-white',
-    tagBadge: 'bg-red-100 text-red-700 border-red-200',
-    tabActive: 'bg-red-500 text-white shadow-2xs',
+    leftBar: 'bg-rose-400',
+    cardTint: 'border-slate-200/85 bg-white hover:border-indigo-300 hover:shadow-xs',
+    iconWrap: 'bg-rose-50 text-rose-600',
+    numBadge: 'bg-rose-50 text-rose-600 ring-1 ring-rose-200/80',
+    tagBadge: 'bg-rose-50/80 text-rose-700 border-rose-200/70',
+    tabActive: 'bg-[#4F46E5] text-white shadow-2xs',
   },
   签到暖场: {
     shortLabel: '签到类',
-    leftBar: 'bg-sky-500',
-    cardTint: 'border-sky-200/90 bg-sky-50/80 hover:border-sky-400 hover:bg-sky-50',
-    iconWrap: 'bg-sky-500 text-white shadow-2xs',
-    numBadge: 'bg-sky-500 text-white',
-    tagBadge: 'bg-white text-sky-700 border-sky-300',
-    tabActive: 'bg-sky-500 text-white shadow-2xs',
+    leftBar: 'bg-sky-400',
+    cardTint: 'border-slate-200/85 bg-white hover:border-indigo-300 hover:shadow-xs',
+    iconWrap: 'bg-sky-50 text-sky-600',
+    numBadge: 'bg-sky-50 text-sky-600 ring-1 ring-sky-200/80',
+    tagBadge: 'bg-sky-50/80 text-sky-700 border-sky-200/70',
+    tabActive: 'bg-[#4F46E5] text-white shadow-2xs',
   },
   竞技游戏: {
     shortLabel: '游戏类',
     leftBar: 'bg-amber-400',
-    cardTint: 'border-amber-200/95 bg-amber-50/85 hover:border-amber-400 hover:bg-amber-50',
-    iconWrap: 'bg-amber-400 text-amber-950 shadow-2xs',
-    numBadge: 'bg-amber-400 text-amber-950',
-    tagBadge: 'bg-amber-100 text-amber-800 border-amber-300',
-    tabActive: 'bg-amber-400 text-amber-950 shadow-2xs',
+    cardTint: 'border-slate-200/85 bg-white hover:border-indigo-300 hover:shadow-xs',
+    iconWrap: 'bg-amber-50 text-amber-600',
+    numBadge: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80',
+    tagBadge: 'bg-amber-50/80 text-amber-700 border-amber-200/70',
+    tabActive: 'bg-[#4F46E5] text-white shadow-2xs',
   },
   互动答题: {
     shortLabel: '问答投票',
-    leftBar: 'bg-teal-500',
-    cardTint: 'border-teal-200/90 bg-teal-50/80 hover:border-teal-400 hover:bg-teal-50',
-    iconWrap: 'bg-teal-500 text-white shadow-2xs',
-    numBadge: 'bg-teal-500 text-white',
-    tagBadge: 'bg-teal-100 text-teal-800 border-teal-200',
-    tabActive: 'bg-teal-500 text-white shadow-2xs',
+    leftBar: 'bg-teal-400',
+    cardTint: 'border-slate-200/85 bg-white hover:border-indigo-300 hover:shadow-xs',
+    iconWrap: 'bg-teal-50 text-teal-600',
+    numBadge: 'bg-teal-50 text-teal-700 ring-1 ring-teal-200/80',
+    tagBadge: 'bg-teal-50/80 text-teal-700 border-teal-200/70',
+    tabActive: 'bg-[#4F46E5] text-white shadow-2xs',
   },
 };
 
@@ -196,7 +194,7 @@ const ScrollingActivityTitle: React.FC<{ text: string }> = ({ text }) => {
   return (
     <div
       ref={containerRef}
-      className={`title-marquee-wrap relative w-[112px] shrink-0 overflow-hidden whitespace-nowrap xl:w-[140px] ${
+      className={`title-marquee-wrap relative max-w-[200px] shrink overflow-hidden whitespace-nowrap sm:max-w-[320px] lg:max-w-[440px] ${
         overflowing ? 'title-marquee-mask' : ''
       }`}
     >
@@ -204,18 +202,18 @@ const ScrollingActivityTitle: React.FC<{ text: string }> = ({ text }) => {
       <span
         ref={measureRef}
         aria-hidden="true"
-        className="pointer-events-none invisible absolute text-[13px] font-semibold whitespace-nowrap"
+        className="pointer-events-none invisible absolute text-[16px] font-bold tracking-wide whitespace-nowrap"
       >
         {text}
       </span>
 
       {overflowing ? (
-        <div className="animate-title-marquee inline-flex items-center gap-7 text-[13px] font-semibold text-white whitespace-nowrap select-none">
+        <div className="animate-title-marquee inline-flex items-center gap-8 text-[16px] font-bold tracking-wide text-white whitespace-nowrap select-none">
           <span>{text}</span>
           <span>{text}</span>
         </div>
       ) : (
-        <span className="block truncate text-[13px] font-semibold text-white select-none">
+        <span className="block truncate text-[16px] font-bold tracking-wide text-white select-none">
           {text}
         </span>
       )}
@@ -225,7 +223,7 @@ const ScrollingActivityTitle: React.FC<{ text: string }> = ({ text }) => {
 
 export const OrchestratorStudioApp: React.FC = () => {
   const { user, checking, accept, error, refresh, signOut } = useAccount();
-  if (checking) return <div className="grid min-h-screen place-items-center bg-[#130e28] text-white">正在验证登录状态…</div>;
+  if (checking) return <div className="grid min-h-screen place-items-center bg-[#141320] text-white">正在验证登录状态…</div>;
   if (!user) return <StudioLoginGate onSuccess={accept} retry={refresh} error={error} />;
   return (
     <>
@@ -242,9 +240,9 @@ const SignedInStudio: React.FC<StudioAccount> = ({ user, refresh, signOut }) => 
   const account = { user, refresh, signOut: async () => { await state.flush(); await signOut(); } };
   if (!state.workspace?.projects.length) {
     return (
-      <div className="flex min-h-screen items-center justify-center gap-3 bg-violet-50 text-violet-950">
+      <div className="flex min-h-screen items-center justify-center gap-3 bg-indigo-50/60 text-slate-900">
         {(state.workspace || state.warning) && (
-          <div className="absolute top-4 right-5 rounded-xl bg-violet-950"><StudioAccountMenu {...account} /></div>
+          <div className="absolute top-4 right-5 rounded-xl bg-[#181628]"><StudioAccountMenu {...account} /></div>
         )}
         {state.warning || (state.workspace ? '暂无活动' : '正在加载活动…')}
         {state.warning && <button onClick={state.retry}>重试</button>}
@@ -283,6 +281,13 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
   };
 
   const [activeTab, setActiveTab] = useState<StudioTab>('program');
+  const [navDirection, setNavDirection] = useState<'down' | 'up' | 'fade'>('fade');
+  const navBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [navIndicator, setNavIndicator] = useState<{ top: number; height: number; visible: boolean }>({
+    top: 0,
+    height: 0,
+    visible: false,
+  });
   const [screenInitialSubTab, setScreenInitialSubTab] = useState<'style' | 'split'>('style');
   const [screenInitialId, setScreenInitialId] = useState<string | undefined>(undefined);
   const [screenInitialStageUid, setScreenInitialStageUid] = useState<string | undefined>(undefined);
@@ -302,9 +307,8 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
   // Right edit drawer (strictly below top header!)
   const [editingStageUid, setEditingStageUid] = useState<string | null>(null);
 
-  // Left sidebar search, mode filter & category filter + animated preview on "?"
+  // Left sidebar search & category filter + animated preview on "?"
   const [searchQuery, setSearchQuery] = useState('');
-  const [modeFilter, setModeFilter] = useState<'all' | StageRunMode>('all');
   const [categoryFilter, setCategoryFilter] = useState<'全部' | StageCategory>('全部');
   const [hoveredPreview, setHoveredPreview] = useState<{
     module: ActivityModule;
@@ -313,7 +317,6 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
   } | null>(null);
 
   // Drag & drop (for sequential ordering + continuous sub-screen moving + library drop)
-  const [subScreenViewMode, setSubScreenViewMode] = useState<'card' | 'list'>('list');
   const [dragPayload, setDragPayload] = useState<DragPayload | null>(null);
   const [seqDropIndex, setSeqDropIndex] = useState<number | null>(null);
   const [isOverSeqZone, setIsOverSeqZone] = useState(false);
@@ -437,7 +440,6 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
   };
 
   const filteredModules = ACTIVITY_LIBRARY.filter((mod) => {
-    const matchMode = modeFilter === 'all' || mod.runMode === modeFilter;
     const matchCat = categoryFilter === '全部' || mod.category === categoryFilter;
     const q = searchQuery.trim().toLowerCase();
     const matchText =
@@ -445,7 +447,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
       mod.name.toLowerCase().includes(q) ||
       mod.play.toLowerCase().includes(q) ||
       mod.summary.toLowerCase().includes(q);
-    return matchMode && matchCat && matchText;
+    return matchCat && matchText;
   });
 
   const sequentialStages = project.stages.filter((s) => s.runMode === 'sequential');
@@ -659,7 +661,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
       name: `副屏 ${nextLetter}`,
       role: 'sub' as const,
       aspect: '16:9' as const,
-      description: '会员扩展副屏，用于展示持续活动',
+      description: '扩展副屏，用于展示持续活动',
       config: createSubScreenConfig(
         project.title,
         subScreens.length % 2 === 0 ? 'danmaku' : 'winners',
@@ -824,157 +826,143 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
   const statusMeta = PROJECT_STATUS_META[project.status];
   const noRepeat = project.globalNoRepeat ?? project.noRepeat;
 
+  const navSteps = [
+    { id: 'roster', label: '人员管理', shortcut: 'Alt+1', icon: Users, lockable: true },
+    { id: 'program', label: '活动编排', shortcut: 'Alt+2', icon: ListOrdered, lockable: true },
+    { id: 'screen', label: '大屏设置', shortcut: 'Alt+3', icon: Monitor, lockable: false },
+    { id: 'publish', label: '发布活动', shortcut: 'Alt+4', icon: Sparkles, lockable: false },
+    { id: 'console', label: '活动控制台', shortcut: 'Alt+5', icon: Radio, lockable: false },
+  ] as const;
+
+  const switchToNavStep = useCallback(
+    (id: (typeof navSteps)[number]['id']) => {
+      const prevIdx = navSteps.findIndex((s) => s.id === activeTab);
+      const nextIdx = navSteps.findIndex((s) => s.id === id);
+      if (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) {
+        setNavDirection(nextIdx > prevIdx ? 'down' : 'up');
+      } else {
+        setNavDirection('fade');
+      }
+      setEditingStageUid(null);
+      if (id === 'screen') setScreenInitialStageUid(undefined);
+      setActiveTab(id);
+    },
+    [activeTab]
+  );
+
+  const workspaceTransitionClass =
+    navDirection === 'down'
+      ? 'studio-view-down'
+      : navDirection === 'up'
+        ? 'studio-view-up'
+        : 'studio-view-fade';
+
+  const activeNavIdx = navSteps.findIndex((s) => s.id === activeTab);
+
+  useLayoutEffect(() => {
+    const el = navBtnRefs.current[activeTab];
+    if (!el) {
+      setNavIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setNavIndicator({ top: el.offsetTop, height: el.offsetHeight, visible: true });
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < navSteps.length) {
+        e.preventDefault();
+        switchToNavStep(navSteps[idx].id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [switchToNavStep]);
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-gradient-to-br from-[#EAE5FA] via-[#F2EFFC] to-[#FBF2EC] text-slate-900">
-      {/* 1. TOP HEADER — Clear 3-zone executive bar:
-          Left: Larger Brand (星燃现场 | 活动编排器)
-          Center: Standalone [所有活动] + Grouped [正在编辑 + 活动编排/人员管理/大屏设置/活动控制台]
-          Right: Prominent 发布活动 */}
-      <header className="relative z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-violet-900/20 bg-gradient-to-r from-[#342660] via-[#3F2E72] to-[#4A3378] px-5 text-white shadow-sm">
-        {/* Left Zone: Enlarged Brand (星燃现场 | 活动编排器) */}
-        <div className="hidden shrink-0 items-center gap-3 select-none xl:flex">
-          <BrandLogo size="lg" showText={false} />
-          <div className="flex items-center gap-2.5 whitespace-nowrap">
-            <span className="text-[19px] font-bold tracking-wide text-white leading-none">
-              星燃现场
-            </span>
-            <span className="h-4 w-px bg-white/35" />
-            <span className="text-[16px] font-semibold tracking-wide text-amber-200 leading-none">
-              活动编排器
-            </span>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F3F4F8] text-slate-900">
+      {/* 1. TOP HEADER — Desaturated deep ink-violet studio bar:
+          Left: Brand (星燃现场 | 活动编排器)
+          Center: Enlarged [当前活动 · 活动标题 · 状态]
+          Right: [所有活动] + Account Menu */}
+      <header className="relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-white/[0.08] bg-[#181628] px-5 text-white shadow-xs">
+        {/* Left Zone: Brand (星燃现场 | 活动编排器) */}
+        <div className="flex min-w-0 items-center justify-self-start select-none">
+          <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+            <BrandLogo size="md" showText={false} />
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <span className="text-[16px] font-bold tracking-wide text-white leading-none">
+                星燃现场
+              </span>
+              <span className="h-3.5 w-px bg-white/20" />
+              <span className="text-[13px] font-medium tracking-wide text-indigo-200/85 leading-none">
+                活动编排器
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Center Zone: [所有活动] left of [正在编辑 + 1-5 Step Buttons] */}
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
-          {/* Standalone 所有活动 Section Button */}
+        {/* Center Zone: Enlarged Current Activity + Status */}
+        <div
+          title={`当前活动：${project.title}（${statusMeta.label}）`}
+          onClick={activeTab === 'activities' ? () => switchToNavStep('program') : undefined}
+          className={`flex min-w-0 items-center justify-self-center gap-2.5 whitespace-nowrap ${
+            activeTab === 'activities' ? 'cursor-pointer rounded-lg px-2 py-1 transition hover:bg-white/10' : ''
+          }`}
+        >
+          <span className="hidden shrink-0 text-[13px] font-medium text-slate-400 sm:inline">
+            当前活动
+          </span>
+          <ScrollingActivityTitle text={project.title} />
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-0 px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap ${statusMeta.headerPillClass}`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
+            {statusMeta.label}
+          </span>
+        </div>
+
+        {/* Right Zone: [所有活动] + Account Menu */}
+        <div className="flex shrink-0 items-center justify-self-end gap-2.5">
           <button
             type="button"
             onClick={() => {
+              setNavDirection('fade');
               setEditingStageUid(null);
               setActiveTab('activities');
             }}
-            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-[13px] font-semibold whitespace-nowrap shadow-xs transition ${
+            className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap transition ${
               activeTab === 'activities'
-                ? 'border-amber-300 bg-amber-400 text-slate-950'
-                : 'border-amber-300/40 bg-white/12 text-white hover:border-amber-300/80 hover:bg-amber-400/20'
+                ? 'bg-white font-semibold text-slate-900 shadow-xs'
+                : 'text-slate-200 hover:bg-white/10 hover:text-white'
             }`}
           >
             <LayoutGrid
               className={`h-3.5 w-3.5 ${
-                activeTab === 'activities' ? 'text-slate-950' : 'text-amber-200'
+                activeTab === 'activities' ? 'text-[#4F46E5]' : 'text-indigo-300'
               }`}
             />
             <span>所有活动</span>
           </button>
 
-          {/* Grouped Container: 正在编辑 + 1-5 Step Tabs */}
-          <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-white/15 bg-black/22 px-1.5 py-1">
-            {/* Current Editing Activity Indicator */}
-            <div
-              title={`当前正在编辑：${project.title}（${statusMeta.label}）`}
-              className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-white/8 px-2.5 py-1 whitespace-nowrap 2xl:flex"
-            >
-              <span className="shrink-0 text-[13px] font-medium text-violet-200/80">正在编辑</span>
-              <ScrollingActivityTitle text={project.title} />
-              <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[13px] font-medium whitespace-nowrap ${statusMeta.headerPillClass}`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
-                {statusMeta.label}
-              </span>
-            </div>
+          <span className="h-4 w-px shrink-0 bg-white/15" />
 
-            <span className="hidden h-5 w-px shrink-0 bg-white/18 lg:block" />
-
-            {/* Workspace Tabs: 1-5 Uniform Bordered Step Buttons */}
-            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto text-[13px]">
-              {(
-                [
-                  { id: 'roster', step: 1, label: '人员管理' },
-                  { id: 'program', step: 2, label: '活动编排' },
-                  { id: 'screen', step: 3, label: '大屏设置' },
-                ] as const
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setEditingStageUid(null);
-                      if (tab.id === 'screen') setScreenInitialStageUid(undefined);
-                      setActiveTab(tab.id);
-                    }}
-                    className={`inline-flex h-9 w-[112px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border whitespace-nowrap transition ${
-                      active
-                        ? 'border-white bg-white font-semibold text-[#342660] shadow-xs'
-                        : 'border-white/25 bg-white/8 font-medium text-white/90 hover:border-white/45 hover:bg-white/15 hover:text-white'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-mono text-[13px] font-bold leading-none ${
-                        active ? 'bg-[#342660] text-white' : 'bg-white/20 text-white'
-                      }`}
-                    >
-                      {tab.step}
-                    </span>
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-white/25" />
-
-              {(
-                [
-                  { id: 'publish', step: 4, label: '发布活动' },
-                  { id: 'console', step: 5, label: '活动控制台' },
-                ] as const
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setEditingStageUid(null);
-                      setActiveTab(tab.id);
-                    }}
-                    className={`inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border whitespace-nowrap transition ${
-                      active
-                        ? 'border-white bg-white font-semibold text-[#342660] shadow-xs'
-                        : 'border-white/40 bg-white/14 font-semibold text-white hover:border-white/60 hover:bg-white/22'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-mono text-[13px] font-bold leading-none ${
-                        active ? 'bg-[#342660] text-white' : 'bg-white/25 text-white'
-                      }`}
-                    >
-                      {tab.step}
-                    </span>
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+          <StudioAccountMenu {...account} />
         </div>
-
-        <StudioAccountMenu {...account} />
       </header>
 
       {/* Publish Confirmation Toast */}
       {publishedToast && (
-        <div className="fixed top-16 right-5 z-50 flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-[13px] font-medium text-emerald-800 shadow-lg">
+        <div className="fixed top-[64px] right-5 z-50 flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-[13px] font-medium text-emerald-800 shadow-lg">
           <Check className="h-4 w-4 text-emerald-600" />
           「{project.title}」已发布，主副屏与小程序端已同步生效
         </div>
       )}
 
       {warning && (
-        <div className="fixed top-16 right-5 z-50 flex items-center gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] font-medium text-red-900 shadow-lg">
+        <div className="fixed top-[64px] right-5 z-50 flex items-center gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] font-medium text-red-900 shadow-lg">
           <span>{warning}</span>
           <button
             type="button"
@@ -988,7 +976,92 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
 
       {/* 2. BELOW-HEADER WORKSPACE CONTAINER */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <React.Suspense fallback={<div className="m-auto text-sm text-violet-900">正在加载工作区…</div>}>
+        {/* LEFT NAVIGATION RAIL — Hidden on '所有活动', clean cool slate-mist with crisp indigo accent */}
+        {activeTab !== 'activities' && (
+          <aside
+            aria-label="活动流程导航"
+            className="flex w-[80px] shrink-0 flex-col border-r border-slate-200/90 bg-[#EAEBF2] px-2 py-3 text-slate-700 select-none"
+          >
+            <nav
+              className="relative flex w-full flex-col gap-1"
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  const next = activeNavIdx < 0 ? 0 : (activeNavIdx + 1) % navSteps.length;
+                  switchToNavStep(navSteps[next].id);
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const prev = activeNavIdx <= 0 ? navSteps.length - 1 : activeNavIdx - 1;
+                  switchToNavStep(navSteps[prev].id);
+                }
+              }}
+            >
+              {/* Gliding Active Pill + Left Indigo Accent Indicator */}
+              <div
+                aria-hidden="true"
+                style={{
+                  transform: `translateY(${navIndicator.top}px)`,
+                  height: navIndicator.height,
+                  opacity: navIndicator.visible ? 1 : 0,
+                }}
+                className="pointer-events-none absolute right-0 left-0 z-0 rounded-xl bg-white shadow-xs ring-1 ring-slate-200/90 transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              >
+                <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#4F46E5]" />
+              </div>
+
+              {navSteps.map((tab, idx) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                const locked = tab.lockable && isStep12Locked;
+                const showDivider = idx === 3;
+                return (
+                  <React.Fragment key={tab.id}>
+                    {showDivider && (
+                      <span className="mx-auto my-1.5 h-px w-4/5 bg-slate-300/75" />
+                    )}
+                    <button
+                      ref={(el) => {
+                        navBtnRefs.current[tab.id] = el;
+                      }}
+                      type="button"
+                      title={
+                        locked
+                          ? `${tab.label}（活动已发布，已锁定 · ${tab.shortcut}）`
+                          : `${tab.label}（${tab.shortcut}）`
+                      }
+                      onClick={() => switchToNavStep(tab.id)}
+                      className={`group relative z-10 flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 transition-colors duration-200 active:scale-[0.97] ${
+                        active
+                          ? 'font-semibold text-[#4F46E5]'
+                          : 'font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${
+                          active
+                            ? 'scale-105 text-[#4F46E5]'
+                            : 'text-slate-500 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:text-slate-800'
+                        }`}
+                      />
+                      <span className="flex items-center gap-0.5 text-[11px] leading-none whitespace-nowrap">
+                        <span>{tab.label}</span>
+                        {locked && (
+                          <Lock className="h-2.5 w-2.5 shrink-0 text-amber-600/80" />
+                        )}
+                      </span>
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
+
+        <div
+          key={activeTab}
+          className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${workspaceTransitionClass}`}
+        >
+        <React.Suspense fallback={<div className="m-auto text-sm text-slate-900">正在加载工作区…</div>}>
         {activeTab === 'activities' ? (
           <AllActivitiesView
             projects={projects}
@@ -1125,52 +1198,33 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
           /* TAB 1: Left 活动节目选择 | Right 活动节目单（顺序活动 + 持续活动独立分区） */
           <div className="flex min-h-0 flex-1 overflow-hidden">
             {/* LEFT SIDEBAR: 活动节目选择 */}
-            <aside className="flex w-[272px] shrink-0 flex-col border-r border-violet-200/90 bg-[#F7F5FE]">
-              <div className="border-b border-violet-200/80 bg-white/80 p-4">
-                <div className="flex items-center justify-between whitespace-nowrap">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-[#2E2157]">活动节目选择</span>
-                    <HelpHint
-                      align="left"
-                      text="红色=抽奖类，蓝白=签到类，黄色=游戏类，青绿=问答类；悬停或点击节目右侧「？」查看动态演示。"
-                    />
-                  </div>
+            <aside className="flex w-[272px] shrink-0 flex-col border-r border-slate-200/90 bg-[#F8F9FC]">
+              <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-4 whitespace-nowrap">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#4F46E5]">
+                    <Layers className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="truncate text-[14px] font-bold tracking-tight text-slate-900">
+                    活动节目选择
+                  </span>
+                  <HelpHint
+                    align="left"
+                    text="红色=抽奖类，蓝白=签到类，黄色=游戏类，青绿=问答类；悬停或点击节目右侧「？」查看动态演示。"
+                  />
                 </div>
+              </div>
 
+              <div className="border-b border-slate-200/80 bg-white/60 px-3.5 py-3">
                 {/* Search */}
-                <div className="relative mt-3">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-violet-500" />
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="搜索抽奖、签到、游戏、弹幕..."
-                    className="h-9 w-full rounded-lg border border-violet-200 bg-white pr-3 pl-8 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500"
                   />
-                </div>
-
-                {/* Mode Filter: 全部 | 顺序活动 | 持续活动 */}
-                <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-lg bg-violet-100/70 p-1 text-[13px] font-medium">
-                  {(
-                    [
-                      { id: 'all', label: '全部' },
-                      { id: 'sequential', label: '顺序' },
-                      { id: 'continuous', label: '持续' },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setModeFilter(m.id)}
-                      className={`cursor-pointer rounded-md py-1 whitespace-nowrap transition ${
-                        modeFilter === m.id
-                          ? 'bg-white text-[#2E2157] shadow-2xs'
-                          : 'text-slate-600 hover:text-violet-950'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
                 </div>
 
                 {/* Category Filter Tabs */}
@@ -1179,7 +1233,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                     const active = categoryFilter === tab.id;
                     const activeStyle =
                       tab.id === '全部'
-                        ? 'bg-[#3F2E72] text-white shadow-2xs'
+                        ? 'bg-[#4F46E5] text-white shadow-2xs'
                         : CATEGORY_THEME[tab.id].tabActive;
 
                     return (
@@ -1190,7 +1244,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                         className={`cursor-pointer rounded-md py-1 text-center text-[13px] font-medium whitespace-nowrap transition ${
                           active
                             ? activeStyle
-                            : 'text-slate-600 hover:bg-violet-100/80 hover:text-violet-950'
+                            : 'text-slate-600 hover:bg-indigo-50 hover:text-slate-900'
                         }`}
                       >
                         {tab.label}
@@ -1279,8 +1333,8 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                           }}
                           className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition ${
                             hoveredPreview?.module.id === mod.id
-                              ? 'text-violet-700'
-                              : 'text-slate-400 hover:text-violet-700'
+                              ? 'text-indigo-600'
+                              : 'text-slate-400 hover:text-indigo-600'
                           }`}
                         >
                           <CircleHelp className="h-4 w-4" />
@@ -1297,7 +1351,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                               : `将「${mod.name}」加入${mod.runMode === 'continuous' ? '持续活动' : '顺序活动'}`
                           }
                           aria-label={`添加 ${mod.name}`}
-                          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-700 shadow-2xs transition hover:border-violet-500 hover:bg-violet-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-300"
+                          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-700 shadow-2xs transition hover:border-indigo-500 hover:bg-[#4F46E5] hover:text-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-300"
                         >
                           <Plus className="h-4 w-4" />
                         </button>
@@ -1318,9 +1372,9 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
             <main className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-9">
               <div className="mx-auto max-w-6xl space-y-5">
                 {/* Standalone Enlarged View Heading + Lock Notice + No-Repeat Switch */}
-                <div className="space-y-2.5 border-b border-violet-300/50 pb-3">
+                <div className="space-y-2.5 border-b border-slate-200/90 pb-3">
                   <div className="flex flex-nowrap items-center justify-between gap-4 whitespace-nowrap">
-                    <h1 className="text-[24px] font-bold tracking-tight leading-tight text-[#2B1F52]">
+                    <h1 className="text-[24px] font-bold tracking-tight leading-tight text-slate-900">
                       活动编排
                     </h1>
 
@@ -1334,7 +1388,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                             ? '活动已发布锁定，退回编辑后可调整奖品库'
                             : '管理全局奖品库'
                         }
-                        className="inline-flex h-8 w-[140px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-300 bg-white text-[13px] font-semibold whitespace-nowrap text-[#2B1F52] shadow-2xs transition hover:border-[#3F2E72] hover:bg-[#3F2E72] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-violet-300 disabled:hover:bg-white disabled:hover:text-[#2B1F52]"
+                        className="inline-flex h-8 w-[140px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white text-[13px] font-semibold whitespace-nowrap text-slate-900 shadow-2xs transition hover:border-[#4F46E5] hover:bg-[#4F46E5] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-300 disabled:hover:bg-white disabled:hover:text-slate-900"
                       >
                         <Gift className="h-3.5 w-3.5 text-red-500" />
                         全局奖品库
@@ -1365,7 +1419,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                             }));
                           }}
                           className={`relative h-5 w-9 rounded-full transition-colors disabled:cursor-not-allowed ${
-                            noRepeat ? 'bg-[#4B3688]' : 'bg-slate-300'
+                            noRepeat ? 'bg-[#4F46E5]' : 'bg-slate-300'
                           } ${isStep12Locked ? '' : 'cursor-pointer'}`}
                         >
                           <span
@@ -1387,52 +1441,47 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                 </div>
 
                 {/* ============================================================
-                    ZONE 1: 主屏 · 顺序活动（基础功能默认主屏）
+                    ZONE 1: 主屏（外方框仅框住列表部分）
                 ============================================================ */}
-                <section
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsOverSeqZone(true);
-                    if (sequentialStages.length === 0) setSeqDropIndex(0);
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                      setIsOverSeqZone(false);
-                      setSeqDropIndex(null);
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handleDropIntoSequential(seqDropIndex ?? sequentialStages.length);
-                  }}
-                  className={`rounded-2xl border p-5 transition ${
-                    isOverSeqZone
-                      ? 'border-[#3F2E72] bg-violet-100/60'
-                      : 'border-violet-200/90 bg-white/65'
-                  }`}
-                >
-                  <div className="mb-3 flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
+                <section className="space-y-2.5">
+                  <div className="flex flex-nowrap items-center justify-between gap-2 px-0.5 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#3F2E72] text-white">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
                         <ListOrdered className="h-4 w-4" />
                       </span>
-                      <h2 className="text-sm font-bold text-[#2B1F52]">主屏 · 顺序活动</h2>
-                      <span className="inline-flex items-center rounded-md border border-violet-200 bg-violet-100/80 px-2 py-0.5 text-[13px] font-medium leading-none text-violet-900">
-                        基础版默认
-                      </span>
-                      <HelpHint
-                        align="left"
-                        text="顺序活动默认投放在主屏（基础功能）；如需将持续活动投放到副屏，需升级会员（规则待定）。"
-                      />
+                      <h2 className="text-[15px] font-bold text-slate-900">主屏</h2>
                     </div>
 
-                    <span className="font-mono text-[13px] font-medium text-violet-800">
+                    <span className="font-mono text-[13px] font-medium text-indigo-700">
                       <strong className="text-[15px] font-bold">{sequentialStages.length}</strong> 项
                     </span>
                   </div>
 
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsOverSeqZone(true);
+                      if (sequentialStages.length === 0) setSeqDropIndex(0);
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                        setIsOverSeqZone(false);
+                        setSeqDropIndex(null);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleDropIntoSequential(seqDropIndex ?? sequentialStages.length);
+                    }}
+                    className={`rounded-2xl border p-4 transition ${
+                      isOverSeqZone
+                        ? 'border-[#4F46E5] bg-indigo-100/70'
+                        : 'border-slate-300/80 bg-[#E6E9F2]'
+                    }`}
+                  >
+
                   {sequentialStages.length > 0 && (
-                    <div className="mb-2 hidden items-center gap-3 pr-3.5 pl-5 text-[13px] font-semibold text-violet-900/60 md:grid md:grid-cols-[72px_minmax(150px,1.4fr)_minmax(140px,1.1fr)_minmax(180px,1.8fr)_184px]">
+                    <div className="mb-2 hidden items-center gap-3 pr-3.5 pl-5 text-[13px] font-semibold text-slate-700/80 md:grid md:grid-cols-[72px_minmax(150px,1.4fr)_minmax(140px,1.1fr)_minmax(180px,1.8fr)_184px]">
                       <div>顺序</div>
                       <div>活动环节</div>
                       <div>活动种类</div>
@@ -1442,8 +1491,8 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                   )}
 
                   {sequentialStages.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-violet-300 bg-white/80 py-10 text-center text-[13px] text-slate-500">
-                      从左侧点击「+」或拖拽顺序活动至此区域
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-[#F4F6FA] py-10 text-center text-[13px] text-slate-500">
+                      从左侧点击「+」或拖拽活动至此区域
                     </div>
                   ) : (
                     <div
@@ -1499,10 +1548,10 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                                 isDraggingThis
                                   ? 'border-orange-400 bg-orange-50/70 opacity-60'
                                   : isEditing
-                                    ? 'border-violet-500 bg-white ring-2 ring-violet-300/70'
+                                    ? 'border-indigo-500 bg-white ring-2 ring-indigo-200/70'
                                     : st.enabled
-                                      ? 'border-violet-200/85 bg-white hover:border-violet-400/80'
-                                      : 'border-slate-200 bg-slate-100/75 opacity-65'
+                                      ? 'border-slate-300/75 bg-[#F6F7FB] hover:border-indigo-300 hover:bg-white'
+                                      : 'border-slate-300/60 bg-slate-200/65 opacity-65'
                               }`}
                             >
                               <span
@@ -1511,7 +1560,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
 
                               {/* 顺序 */}
                               <div className="flex items-center gap-1.5">
-                                <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-slate-300 group-hover:text-violet-500 active:cursor-grabbing" />
+                                <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-slate-300 group-hover:text-slate-400 active:cursor-grabbing" />
                                 <span
                                   className={`inline-flex h-7 min-w-[32px] items-center justify-center rounded-lg px-1.5 font-mono text-[15px] font-bold shadow-2xs ${theme.numBadge}`}
                                 >
@@ -1582,8 +1631,8 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                                   }}
                                   className={`inline-flex h-8 w-[68px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
                                     isEditing
-                                      ? 'bg-[#3F2E72] text-white'
-                                      : 'bg-violet-50 text-violet-900 hover:bg-[#3F2E72] hover:text-white'
+                                      ? 'bg-[#4F46E5] text-white'
+                                      : 'bg-indigo-50/60 text-slate-900 hover:bg-[#4F46E5] hover:text-white'
                                   }`}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
@@ -1637,60 +1686,16 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                       )}
                     </div>
                   )}
+                  </div>
                 </section>
 
                 {/* ============================================================
-                    ZONE 2: 副屏 · 持续活动（会员权益 · 最多新建 3 个副屏 · 支持自由拖拽移动）
+                    ZONE 2: 副屏（无总外框，每个副屏独立一个外方框）
                 ============================================================ */}
-                <section className="rounded-2xl border border-emerald-200/90 bg-white/75 p-5">
-                  <div className="mb-3.5 flex flex-nowrap items-center justify-between gap-3 whitespace-nowrap">
+                <section className="space-y-3 pt-2">
+                  <div className="flex flex-nowrap items-center justify-between gap-3 px-0.5 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                        <Radio className="h-4 w-4" />
-                      </span>
-                      <h2 className="text-sm font-bold text-emerald-950">副屏 · 持续活动</h2>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[13px] font-semibold leading-none text-amber-800">
-                        <Crown className="h-3.5 w-3.5 text-amber-600" />
-                        会员权益
-                      </span>
-                      <HelpHint
-                        align="left"
-                        text="使用副屏需一定等级会员（规则待定），最多新建 3 个副屏。可直接拖拽持续活动到任意副屏。"
-                      />
-                      <div
-                        role="tablist"
-                        aria-label="副屏视角切换"
-                        className="ml-1 inline-flex shrink-0 items-center rounded-lg border border-emerald-200/90 bg-emerald-50/75 p-0.5"
-                      >
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={subScreenViewMode === 'card'}
-                          onClick={() => setSubScreenViewMode('card')}
-                          className={`inline-flex h-7 w-[68px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md text-[13px] font-medium transition ${
-                            subScreenViewMode === 'card'
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'text-emerald-900/75 hover:text-emerald-950'
-                          }`}
-                        >
-                          <LayoutGrid className="h-3.5 w-3.5" />
-                          卡片
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={subScreenViewMode === 'list'}
-                          onClick={() => setSubScreenViewMode('list')}
-                          className={`inline-flex h-7 w-[68px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md text-[13px] font-medium transition ${
-                            subScreenViewMode === 'list'
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'text-emerald-900/75 hover:text-emerald-950'
-                          }`}
-                        >
-                          <List className="h-3.5 w-3.5" />
-                          列表
-                        </button>
-                      </div>
+                      <h2 className="text-[15px] font-bold text-slate-900">副屏</h2>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2.5">
@@ -1721,7 +1726,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                   {unassignedContinuousStages.length > 0 && (
                     <div className="mb-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 p-3">
                       <div className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-amber-900">
-                        <span>待分配持续活动</span>
+                        <span>待分配活动</span>
                         <span className="font-mono text-[15px] font-bold">
                           {unassignedContinuousStages.length}
                         </span>
@@ -1795,7 +1800,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                         当前仅使用主屏，点击右上角「新建副屏」即可开启副屏（最多 3 个）
                       </div>
                     </div>
-                  ) : subScreenViewMode === 'list' ? (
+                  ) : (
                     <div className="space-y-4">
                       {subScreens.map((sc) => {
                         const screenStages = continuousStages.filter((st) =>
@@ -1822,19 +1827,16 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                               e.stopPropagation();
                               handleDropIntoSubScreen(sc.id);
                             }}
-                            className={`rounded-2xl border p-5 transition ${
+                            className={`rounded-2xl border p-4 transition ${
                               isDropTarget
-                                ? 'border-emerald-500 bg-emerald-50/75 ring-2 ring-emerald-300/60'
-                                : 'border-emerald-200/90 bg-white'
+                                ? 'border-emerald-500 bg-emerald-100/75 ring-2 ring-emerald-300/60'
+                                : 'border-emerald-300/75 bg-[#E4ECE9]'
                             }`}
                           >
-                            {/* Standalone Sub-screen Section Header (matches Main Screen style) */}
+                            {/* Standalone Sub-screen Section Header */}
                             <div className="mb-3 flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
                               <div className="flex min-w-0 items-center gap-2">
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                                  <Monitor className="h-4 w-4" />
-                                </span>
-                                <h3 className="truncate text-sm font-bold text-emerald-950">
+                                <h3 className="truncate text-[14px] font-bold text-slate-900">
                                   {getShortScreenName(sc.id)}
                                 </h3>
                               </div>
@@ -1872,8 +1874,8 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                             )}
 
                             {screenStages.length === 0 ? (
-                              <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/35 py-8 text-center text-[13px] text-slate-500">
-                                从左侧点击「+」或拖拽持续活动至此副屏
+                              <div className="rounded-xl border border-dashed border-emerald-300 bg-[#F5F9F7] py-8 text-center text-[13px] text-slate-500">
+                                从左侧点击「+」或拖拽活动至此副屏
                               </div>
                             ) : (
                               <div
@@ -1910,10 +1912,10 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                                       }}
                                       className={`group relative grid grid-cols-1 items-center gap-3 rounded-xl border py-3 pr-3.5 pl-5 shadow-2xs transition ${rowGridCols} ${
                                         isEditing
-                                          ? 'border-emerald-500 bg-emerald-50/30 ring-2 ring-emerald-300/70'
+                                          ? 'border-emerald-500 bg-white ring-2 ring-emerald-300/70'
                                           : st.enabled
-                                            ? 'border-emerald-200/80 bg-[#FAFDFB] hover:border-emerald-400/80'
-                                            : 'border-slate-200 bg-slate-100/75 opacity-65'
+                                            ? 'border-emerald-300/60 bg-[#F6FAF8] hover:border-emerald-400 hover:bg-white'
+                                            : 'border-slate-300/60 bg-slate-200/65 opacity-65'
                                       }`}
                                     >
                                       <span
@@ -2053,194 +2055,6 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
                         );
                       })}
                     </div>
-                  ) : (
-                    <div
-                      className={`grid grid-cols-1 gap-3.5 ${
-                        subScreens.length === 1
-                          ? 'md:grid-cols-1'
-                          : subScreens.length === 2
-                            ? 'md:grid-cols-2'
-                            : 'md:grid-cols-3'
-                      }`}
-                    >
-                      {subScreens.map((sc) => {
-                        const screenStages = continuousStages.filter((st) =>
-                          st.assignedScreenIds.includes(sc.id)
-                        );
-                        const isDropTarget = hoveredSubScreenId === sc.id;
-
-                        return (
-                          <div
-                            key={sc.id}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              setHoveredSubScreenId(sc.id);
-                            }}
-                            onDragLeave={(e) => {
-                              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                                setHoveredSubScreenId((prev) => (prev === sc.id ? null : prev));
-                              }
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleDropIntoSubScreen(sc.id);
-                            }}
-                            className={`flex min-h-[160px] flex-col rounded-xl border p-3.5 transition ${
-                              isDropTarget
-                                ? 'border-emerald-500 bg-emerald-50/90 ring-2 ring-emerald-300/60'
-                                : 'border-emerald-200/90 bg-white'
-                            }`}
-                          >
-                            {/* Sub-screen Header */}
-                            <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-emerald-100 pb-2 whitespace-nowrap">
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <Monitor className="h-4 w-4 shrink-0 text-emerald-600" />
-                                <span className="truncate text-[14px] font-bold text-emerald-950">
-                                  {getShortScreenName(sc.id)}
-                                </span>
-                                <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[15px] font-bold leading-none text-emerald-800">
-                                  {screenStages.length}
-                                </span>
-                              </div>
-
-                              <button
-                                type="button"
-                                disabled={isStep12Locked}
-                                onClick={() => handleDeleteSubScreen(sc.id)}
-                                title={isStep12Locked ? '已发布锁定' : '删除副屏'}
-                                aria-label={`删除 ${getShortScreenName(sc.id)}`}
-                                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-35"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-
-                            {/* Activities inside this sub-screen */}
-                            {screenStages.length === 0 ? (
-                              <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-emerald-200 bg-emerald-50/30 py-6 text-center text-[13px] text-slate-400">
-                                拖拽持续活动至此副屏
-                              </div>
-                            ) : (
-                              <div
-                                className={`space-y-2 ${
-                                  screenStages.length > 7 ? 'h-[430px] overflow-y-auto pr-1' : ''
-                                }`}
-                              >
-                                {screenStages.map((st) => {
-                                  const isEditing = editingStageUid === st.uid;
-                                  const theme = CATEGORY_THEME[st.category];
-
-                                  return (
-                                    <div
-                                      key={`${sc.id}-${st.uid}`}
-                                      draggable={!isStep12Locked}
-                                      onDragStart={(e) => {
-                                        if (isStep12Locked) {
-                                          e.preventDefault();
-                                          return;
-                                        }
-                                        e.stopPropagation();
-                                        e.dataTransfer.effectAllowed = 'move';
-                                        e.dataTransfer.setData('text/plain', st.uid);
-                                        setDragPayload({
-                                          source: 'continuous',
-                                          uid: st.uid,
-                                          fromScreenId: sc.id,
-                                        });
-                                      }}
-                                      onDragEnd={() => {
-                                        setDragPayload(null);
-                                        setHoveredSubScreenId(null);
-                                      }}
-                                      className={`group relative flex cursor-grab items-center justify-between gap-2 rounded-lg border py-2.5 pr-2 pl-4 shadow-2xs transition active:cursor-grabbing ${
-                                        isEditing
-                                          ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-300'
-                                          : st.enabled
-                                            ? 'border-emerald-100 bg-[#FAFDFB] hover:border-emerald-300'
-                                            : 'border-slate-200 bg-slate-100/75 opacity-65'
-                                      }`}
-                                    >
-                                      <span
-                                        className={`absolute top-2 bottom-2 left-1.5 w-1 rounded-full ${theme.leftBar}`}
-                                      />
-
-                                      <div className="flex min-w-0 items-center gap-1.5">
-                                        <GripVertical className="h-3.5 w-3.5 shrink-0 text-slate-300 group-hover:text-emerald-600" />
-                                        <span
-                                          title={st.name}
-                                          className="truncate text-[13px] font-semibold text-slate-900"
-                                        >
-                                          {st.name}
-                                        </span>
-                                      </div>
-
-                                      <div className="flex shrink-0 items-center gap-0.5">
-                                        <button
-                                          type="button"
-                                          disabled={!isCustomPageStage(st) && isStep12Locked}
-                                          onClick={() => {
-                                            if (isCustomPageStage(st)) {
-                                              setEditingStageUid(null);
-                                              setScreenInitialId(sc.id);
-                                              setScreenInitialStageUid(st.uid);
-                                              setActiveTab('screen');
-                                              return;
-                                            }
-                                            setEditingStageUid(st.uid);
-                                          }}
-                                          title={
-                                            isCustomPageStage(st)
-                                              ? '前往大屏设置编辑此自定义界面'
-                                              : isStep12Locked
-                                                ? '已发布锁定'
-                                                : '编辑'
-                                          }
-                                          aria-label="编辑"
-                                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-violet-700 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-35"
-                                        >
-                                          <Pencil className="h-3.5 w-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={isStep12Locked}
-                                          onClick={() =>
-                                            updateStage(st.uid, { enabled: !st.enabled })
-                                          }
-                                          title={isStep12Locked ? '已发布锁定' : st.enabled ? '暂停' : '恢复'}
-                                          aria-label={st.enabled ? '暂停' : '恢复'}
-                                          className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded disabled:cursor-not-allowed disabled:opacity-35 ${
-                                            st.enabled
-                                              ? 'text-amber-700 hover:bg-amber-50'
-                                              : 'text-emerald-700 hover:bg-emerald-100'
-                                          }`}
-                                        >
-                                          {st.enabled ? (
-                                            <Pause className="h-3.5 w-3.5" />
-                                          ) : (
-                                            <Play className="h-3.5 w-3.5" />
-                                          )}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={isStep12Locked}
-                                          onClick={() => removeStage(st.uid)}
-                                          title={isStep12Locked ? '已发布锁定' : '删除'}
-                                          aria-label="删除"
-                                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-35"
-                                        >
-                                          <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
                   )}
                 </section>
               </div>
@@ -2249,6 +2063,7 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
         )}
 
         </React.Suspense>
+        </div>
 
         {/* Unified Right Settings Drawer (All Main & Sub-Screen Activities) */}
         {activeTab === 'program' && editingStage && (
@@ -2261,6 +2076,24 @@ const StudioEditor: React.FC<EditorProps> = ({ account, workspace, update: setWo
             roster={project.roster}
             globalNoRepeat={noRepeat}
             onUpdateStage={updateStage}
+            onApplyDisplaySettingsToAll={(displayPatch) => {
+              if (isStep12Locked) return;
+              updateCurrentProject((prev) => ({
+                ...prev,
+                stages: prev.stages.map((st) => {
+                  const base =
+                    st.settings ??
+                    createDefaultStageSettings(st, prev.prizePool, prev.roster.fields);
+                  return {
+                    ...st,
+                    settings: {
+                      ...base,
+                      ...displayPatch,
+                    },
+                  };
+                }),
+              }));
+            }}
             onOpenPrizePool={() => setPrizePoolOpen(true)}
             onOpenScreenEditor={(uid) => {
               const st = project.stages.find((s) => s.uid === uid);

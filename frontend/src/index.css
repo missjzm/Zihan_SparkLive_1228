@@ -41,6 +41,24 @@
   will-change: transform;
 }
 
+/* Editor preview danmaku: enters cleanly from exact right edge (left: 100%) and exits past left edge */
+@keyframes editor-danmaku-fly {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-100cqw - 100%), 0, 0);
+  }
+}
+
+.animate-editor-danmaku {
+  animation-name: editor-danmaku-fly;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  will-change: transform;
+}
+
 /* Seamless slow infinite marquee */
 @keyframes marquee-left {
   0% {
@@ -409,6 +427,74 @@
 .race-impact i { position: absolute; top: 50%; left: 50%; width: 3px; height: 13px; background: #ffe883; box-shadow: 0 0 8px #ff5a26; animation: race-spark .35s ease-out both; }
 .race-impact i:nth-child(even) { height: 7px; animation-duration: .27s; }
 @keyframes race-spark { from { transform: rotate(var(--angle)) translateY(80px) } to { transform: rotate(var(--angle)) translateY(165px); opacity: 0 } }
+
+/* Studio workspace gentle directional transitions (backwards fill avoids sticky transform containing blocks) */
+@keyframes studio-glide-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studio-glide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studio-soft-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.studio-view-down {
+  animation: studio-glide-down 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.studio-view-down aside {
+  animation: studio-glide-down 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.studio-view-down main,
+.studio-view-down aside + * {
+  animation: studio-glide-down 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+}
+
+.studio-view-up {
+  animation: studio-glide-up 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.studio-view-up aside {
+  animation: studio-glide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.studio-view-up main,
+.studio-view-up aside + * {
+  animation: studio-glide-up 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+}
+
+.studio-view-fade {
+  animation: studio-soft-fade 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .race-arena *, .race-phone *, .race-arena *::before, .race-phone *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .race-arena *, .race-phone *, .race-arena *::before, .race-phone *::before,
+  .studio-view-down, .studio-view-down aside, .studio-view-down main, .studio-view-down aside + *,
+  .studio-view-up, .studio-view-up aside, .studio-view-up main, .studio-view-up aside + *,
+  .studio-view-fade { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }

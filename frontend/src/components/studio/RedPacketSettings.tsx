@@ -21,10 +21,10 @@ export function RedPacketSettings({ value, onChange }: {
   const append = () => onChange([...rounds, {
     ...defaultPacketRounds[0], id: 'round-' + Date.now().toString(36), label: '加码红包雨',
   }]);
-  return <section className="space-y-3 rounded-xl bg-white p-4 text-sm text-violet-950">
+  return <section className="space-y-3 rounded-xl bg-white p-4 text-sm text-slate-900">
     <h3 className="font-bold">🧧 红包雨 · 共 {rounds.length} 轮</h3>
     <p>每轮倒计时 3 秒，每包至少 1 元。金额用于现场互动记分，不会自动转账。已开过的环节需重置全部轮次后应用新配置。</p>
-    {rounds.map((r, i) => <fieldset key={r.id} className="space-y-2 rounded-xl border border-violet-100 p-3">
+    {rounds.map((r, i) => <fieldset key={r.id} className="space-y-2 rounded-xl border border-slate-200/70 p-3">
       <legend className="font-bold">第 {i + 1} 轮</legend>
       <div className="flex gap-3">
         <input aria-label="轮次名称" className="min-w-0 flex-1 rounded border p-1" value={r.label}
@@ -43,6 +43,6 @@ export function RedPacketSettings({ value, onChange }: {
       {(!r.label.trim() || fields.some(([key]) => r[key] < 1) || r.budgetCents < r.packetCount * 100) &&
         <p className="text-red-700">请填写轮次名称与正数，奖池金额至少为 {r.packetCount} 元。</p>}
     </fieldset>)}
-    <button className="rounded-xl bg-violet-900 px-4 py-2 text-white" onClick={append}>添加一轮</button>
+    <button className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] px-4 py-2 text-white" onClick={append}>添加一轮</button>
   </section>;
 }

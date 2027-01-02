@@ -487,7 +487,7 @@ export const ModuleHoverPreview: React.FC<ModuleHoverPreviewProps> = ({
       ref={cardRef}
       data-preview-card="true"
       style={{ top: pos.top, left: pos.left }}
-      className={`fixed z-[9990] w-[360px] max-w-[calc(100vw-28px)] overflow-hidden rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-2xl whitespace-normal ${
+      className={`fixed z-[9990] w-[360px] max-w-[calc(100vw-28px)] overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl whitespace-normal ${
         pinned ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
@@ -528,7 +528,7 @@ export const ModuleHoverPreview: React.FC<ModuleHoverPreviewProps> = ({
         <span>
           默认：{module.defaultPrize}（{module.defaultQuota}人）
         </span>
-        <span className="text-violet-600">点击右侧 + 加入节目单</span>
+        <span className="text-indigo-600">点击右侧 + 加入节目单</span>
       </div>
     </div>,
     document.body

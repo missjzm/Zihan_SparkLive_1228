@@ -117,10 +117,10 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-2xl border border-violet-200 bg-[#F7F5FE] text-slate-900 shadow-2xl"
+        className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8F9FC] text-slate-900 shadow-2xl"
       >
         {/* Top Bar */}
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-violet-900/15 bg-gradient-to-r from-[#342660] via-[#3F2E72] to-[#4A3378] px-6 text-white">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#181628] px-6 text-white">
           <div className="flex items-center gap-2 whitespace-nowrap">
             <h2 className="text-base font-bold">新建活动</h2>
             <HelpHint
@@ -142,11 +142,11 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
         {/* Spacious 2-Column Body */}
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-6 text-[13px] lg:grid-cols-12">
           {/* LEFT: Core Activity Configuration */}
-          <div className="flex flex-col gap-5 rounded-2xl border border-violet-200/85 bg-white p-6 shadow-2xs lg:col-span-6">
+          <div className="flex flex-col gap-5 rounded-2xl border border-slate-200/85 bg-white p-6 shadow-2xs lg:col-span-6">
             {/* Project Name + Meeting Date */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
               <div className="sm:col-span-8">
-                <label className="block font-semibold text-[#2B1F52]">活动名称</label>
+                <label className="block font-semibold text-slate-900">活动名称</label>
                 <input
                   type="text"
                   required
@@ -154,27 +154,27 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="例如：2027 华东区年度盛典 / 市场部季度团建"
-                  className="mt-2 h-11 w-full rounded-xl border border-violet-200 bg-[#FAF9FE] px-4 text-[14px] font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
+                  className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 text-[14px] font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
                 />
               </div>
               <div className="sm:col-span-4">
-                <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
-                  <Calendar className="h-4 w-4 text-violet-600" />
+                <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                  <Calendar className="h-4 w-4 text-indigo-600" />
                   活动时间（选填）
                 </label>
                 <input
                   type="date"
                   value={meetingDate}
                   onChange={(e) => setMeetingDate(e.target.value)}
-                  className="mt-2 h-11 w-full rounded-xl border border-violet-200 bg-[#FAF9FE] px-3 font-mono text-[13px] text-slate-900 outline-none focus:border-violet-500 focus:bg-white"
+                  className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 font-mono text-[13px] text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
                 />
               </div>
             </div>
 
             {/* Custom Tags */}
             <div>
-              <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
-                <Tag className="h-4 w-4 text-violet-600" />
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <Tag className="h-4 w-4 text-indigo-600" />
                 自定义标签（选填）
               </label>
               <div className="mt-2 flex flex-nowrap items-center gap-2">
@@ -189,12 +189,12 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                     }
                   }}
                   placeholder="输入标签后回车添加..."
-                  className="h-9 min-w-0 flex-1 rounded-xl border border-violet-200 bg-[#FAF9FE] px-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
+                  className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => addTag(tagInput)}
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-violet-300 bg-violet-50 px-3 text-[13px] font-medium text-violet-900 hover:bg-violet-100"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-slate-300 bg-indigo-50/60 px-3 text-[13px] font-medium text-slate-900 hover:bg-slate-100"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   添加
@@ -205,7 +205,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                   {tags.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#3F2E72] px-2.5 py-0.5 text-[13px] font-medium text-white whitespace-nowrap"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#4F46E5] px-2.5 py-0.5 text-[13px] font-medium text-white whitespace-nowrap"
                     >
                       {t}
                       <button
@@ -225,7 +225,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                         key={t}
                         type="button"
                         onClick={() => addTag(t)}
-                        className="shrink-0 cursor-pointer rounded-md border border-violet-200 bg-white px-2.5 py-0.5 text-[13px] text-slate-600 whitespace-nowrap hover:border-violet-400 hover:text-violet-900"
+                        className="shrink-0 cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[13px] text-slate-600 whitespace-nowrap hover:border-indigo-300 hover:text-slate-900"
                       >
                         + {t}
                       </button>
@@ -236,8 +236,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
 
             {/* Venue */}
             <div>
-              <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
-                <MapPin className="h-4 w-4 text-violet-600" />
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <MapPin className="h-4 w-4 text-indigo-600" />
                 场地规模
               </label>
               <div className="mt-2 grid grid-cols-2 gap-2.5">
@@ -248,8 +248,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                     onClick={() => setVenue(v)}
                     className={`h-10 cursor-pointer rounded-xl border px-3.5 text-left text-[13px] whitespace-nowrap transition ${
                       venue === v
-                        ? 'border-[#3F2E72] bg-violet-100 font-semibold text-[#2E2157]'
-                        : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                        ? 'border-[#4F46E5] bg-indigo-50 font-semibold text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                     }`}
                   >
                     {v}
@@ -261,7 +261,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
             {/* Headcount */}
             <div>
               <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
-                <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
+                <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                   <Users className="h-4 w-4 text-sky-600" />
                   预计参与人数
                 </label>
@@ -280,7 +280,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                   disabled={Boolean(uploadedRoster)}
                   value={expectedHeadcount}
                   onChange={(e) => setExpectedHeadcount(Math.max(1, Number(e.target.value) || 0))}
-                  className="h-10 w-32 shrink-0 rounded-xl border border-violet-200 bg-[#FAF9FE] px-3 font-mono text-[14px] font-semibold text-slate-900 outline-none focus:border-violet-500 focus:bg-white disabled:opacity-60"
+                  className="h-10 w-32 shrink-0 rounded-xl border border-slate-200 bg-slate-50/80 px-3 font-mono text-[14px] font-semibold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white disabled:opacity-60"
                 />
                 <div className="flex flex-nowrap items-center gap-1.5">
                   {HEADCOUNT_QUICK.map((n) => (
@@ -304,8 +304,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
 
             {/* Initial Program Template */}
             <div>
-              <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
-                <LayoutTemplate className="h-4 w-4 text-violet-600" />
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <LayoutTemplate className="h-4 w-4 text-indigo-600" />
                 初始节目单模板
               </label>
               <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -314,8 +314,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                   onClick={() => setPresetId('blank')}
                   className={`h-10 cursor-pointer rounded-xl border px-3 text-center text-[13px] whitespace-nowrap transition ${
                     presetId === 'blank'
-                      ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                      : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                      ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                   }`}
                 >
                   空白新建
@@ -327,8 +327,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                     onClick={() => setPresetId(p.id)}
                     className={`h-10 cursor-pointer rounded-xl border px-2.5 text-center text-[13px] whitespace-nowrap transition ${
                       presetId === p.id
-                        ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                        : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                        ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                     }`}
                   >
                     {p.label}
@@ -339,15 +339,15 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
 
             {/* Note */}
             <div className="flex flex-1 flex-col">
-              <label className="inline-flex items-center gap-1.5 font-semibold text-[#2B1F52]">
-                <FileText className="h-4 w-4 text-violet-600" />
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <FileText className="h-4 w-4 text-indigo-600" />
                 备注（选填）
               </label>
               <textarea
                 value={projectNote}
                 onChange={(e) => setProjectNote(e.target.value)}
                 placeholder="主办部门、预算范围或现场注意事项..."
-                className="mt-2 min-h-[84px] flex-1 resize-none rounded-xl border border-violet-200 bg-[#FAF9FE] px-4 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:bg-white"
+                className="mt-2 min-h-[84px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
           </div>
@@ -370,15 +370,15 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
             }}
             className={`flex min-h-[360px] flex-col rounded-2xl border p-6 shadow-2xs transition lg:col-span-6 ${
               draggingFile
-                ? 'border-[#3F2E72] bg-violet-100/70'
-                : 'border-violet-200/85 bg-white'
+                ? 'border-[#4F46E5] bg-slate-100/80'
+                : 'border-slate-200/85 bg-white'
             }`}
           >
             {/* Header + Action Buttons in ONE single line */}
             <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto whitespace-nowrap">
               <div className="flex items-center gap-1.5">
                 <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                <span className="font-semibold text-[#2B1F52]">独立人员名单（选填）</span>
+                <span className="font-semibold text-slate-900">独立人员名单（选填）</span>
                 <HelpHint
                   align="left"
                   text="下载 Excel 模板后可自由向右侧新增列（如分公司、桌号、岗位），上传后自动统计并完整保留全部字段。"
@@ -389,15 +389,15 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 <button
                   type="button"
                   onClick={downloadRosterTemplateExcel}
-                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-300 bg-white text-[13px] font-medium whitespace-nowrap text-violet-900 transition hover:bg-violet-50"
+                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white text-[13px] font-medium whitespace-nowrap text-slate-900 transition hover:bg-slate-50"
                 >
-                  <Download className="h-3.5 w-3.5 text-violet-600" />
+                  <Download className="h-3.5 w-3.5 text-indigo-600" />
                   下载模板
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#32235D]"
+                  className="inline-flex h-9 w-[116px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#4338CA]"
                 >
                   <Upload className="h-3.5 w-3.5 text-amber-300" />
                   {uploadedRoster ? '重新上传' : '上传 Excel'}
@@ -437,12 +437,12 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-violet-300/80 bg-[#FAF9FE] p-8 text-center transition hover:border-[#3F2E72] hover:bg-violet-50/70"
+                className="mt-4 flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300/80 bg-slate-50/80 p-8 text-center transition hover:border-[#4F46E5] hover:bg-indigo-50/45"
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-[#3F2E72]">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F46E5]">
                   <Upload className="h-7 w-7" />
                 </div>
-                <div className="text-[14px] font-semibold text-[#2B1F52]">
+                <div className="text-[14px] font-semibold text-slate-900">
                   拖拽 Excel / CSV 文件至此，或点击选择文件
                 </div>
                 <div className="flex flex-nowrap items-center gap-2 text-[13px] text-slate-500 whitespace-nowrap">
@@ -476,12 +476,12 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
 
                 {/* Live Data Preview Table — Rule 11: max 7 visible rows */}
                 <div
-                  className={`overflow-auto rounded-xl border border-violet-100 ${
+                  className={`overflow-auto rounded-xl border border-slate-200/70 ${
                     uploadedRoster.members.length > 7 ? 'h-[299px]' : 'min-h-0 flex-1'
                   }`}
                 >
                   <table className="w-full border-collapse text-left text-[13px] whitespace-nowrap">
-                    <thead className="sticky top-0 z-10 bg-[#F5F2FC] text-violet-900/85">
+                    <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
                       <tr>
                         <th className="w-10 px-3 py-2.5 text-center">#</th>
                         {uploadedRoster.fields.map((f) => (
@@ -498,7 +498,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {uploadedRoster.members.map((m, i) => (
-                        <tr key={m.id} className="hover:bg-violet-50/40">
+                        <tr key={m.id} className="hover:bg-slate-50/40">
                           <td className="px-3 py-2 text-center font-mono text-[15px] font-medium text-slate-500">
                             {i + 1}
                           </td>
@@ -518,7 +518,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex h-16 shrink-0 flex-nowrap items-center justify-between gap-4 border-t border-violet-200/80 bg-white px-6 text-[13px] whitespace-nowrap">
+        <div className="flex h-16 shrink-0 flex-nowrap items-center justify-between gap-4 border-t border-slate-200/80 bg-white px-6 text-[13px] whitespace-nowrap">
           <div className="flex items-center gap-3 text-slate-600">
             <span>
               场地：<strong className="text-slate-900">{venue}</strong>
@@ -546,7 +546,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
             </button>
             <button
               type="submit"
-              className="h-10 w-[128px] shrink-0 cursor-pointer rounded-xl bg-gradient-to-r from-[#3F2E72] to-[#563A94] text-center text-[13px] font-semibold whitespace-nowrap text-white shadow-sm transition hover:brightness-110"
+              className="h-10 w-[128px] shrink-0 cursor-pointer rounded-xl bg-[#4F46E5] text-center text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#4338CA]"
             >
               确认新建活动
             </button>

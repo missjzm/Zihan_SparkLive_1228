@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Clock3, Gift, LockKeyhole, RotateCcw, Trophy, Users } from 'lucide-react';
+import { CheckCircle2, Clock3, Eye, EyeOff, Gift, LockKeyhole, RotateCcw, Trophy, Users } from 'lucide-react';
 import { formatGuessClock, useRemainingSeconds } from './liveClocks';
 import type { GuessFeedItem, GuessSnapshot } from '../services/apiClient';
 import type { GuessSubmissionRecord } from '../types/studio';
@@ -106,7 +106,14 @@ export function NumberGuessStageView({ soundEnabled = false, ...props }: StagePr
   useStageSound({ ...props, soundEnabled }, seconds);
   const live = s.phase === 'collecting' && seconds > 0;
   const urgent = live && seconds <= 5;
-  const caption = s.phase === 'idle' ? '等待主持人开启' : live ? '扫码锁定数字' : '已封盘 · 即将揭晓';
+  const caption =
+    s.phase === 'idle'
+      ? '等待主持人开启'
+      : live
+        ? '扫码锁定数字'
+        : s.targetMode === 'live' && !s.hasTargetNumber
+          ? '已封盘 · 等待输入目标数字'
+          : '已封盘 · 即将揭晓';
   const beat = live && pulseSeq > 0;
   return (
     <section className={`guess-stage ${urgent ? 'guess-urgent' : ''}`}>
@@ -146,7 +153,8 @@ interface BarProps {
   onRequestReset: () => void;
   onStartGuess: () => void;
   onCloseGuess: () => void;
-  onRevealGuess: () => void;
+  onRevealGuess: (targetNumber?: string) => void;
+  onSetTarget: (targetNumber: string) => void;
   onNextStage: () => void;
   canAdvanceNextStage: boolean;
 }
@@ -154,30 +162,158 @@ interface BarProps {
 export function NumberGuessConsoleBar(props: BarProps) {
   const { snapshot: s, busy, canAdvanceNextStage, onRequestReset } = props;
   const seconds = useRemainingSeconds(s);
+  const isLiveTarget = s.targetMode === 'live';
+  const [liveTargetDraft, setLiveTargetDraft] = useState('');
+  const [showSecret, setShowSecret] = useState(false);
+
+  useEffect(() => {
+    if (s.phase === 'idle' && !s.hasTargetNumber) {
+      setLiveTargetDraft('');
+    }
+  }, [s.stageUid, s.phase, s.hasTargetNumber]);
+
+  const trimmedDraft = liveTargetDraft.trim();
+  const hasDraftValue = trimmedDraft !== '' && Number.isFinite(Number(trimmedDraft));
+  const canLockDraft =
+    hasDraftValue && (s.allowDecimal || Number.isInteger(Number(trimmedDraft)));
+  const canRevealNow = !isLiveTarget || Boolean(s.hasTargetNumber) || canLockDraft;
+
   const actions = {
     idle: { title: '开始活动', run: props.onStartGuess },
     collecting: { title: '停止收卷', run: props.onCloseGuess },
-    closed: { title: '开奖公布', run: props.onRevealGuess },
+    closed: {
+      title: '开奖公布',
+      run: () => props.onRevealGuess(isLiveTarget && canLockDraft ? trimmedDraft : undefined),
+    },
     revealed: { title: '下一环节', run: props.onNextStage },
   };
   const action = actions[s.phase];
+
   return (
-    <section className="rounded-xl border border-violet-200 bg-white p-3 text-[13px] text-violet-950">
+    <section className="rounded-xl border border-slate-200 bg-white p-3 text-[13px] text-slate-900 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-        <span className="flex items-center gap-2 tabular-nums">
-          <Clock3 size={16} /> {formatGuessClock(seconds)}
-          <b className="text-violet-700">已收 {s.totalSubmissions} 个数字 · {s.uniquePlayers} 人</b>
+        <span className="flex flex-wrap items-center gap-2 tabular-nums">
+          <Clock3 size={16} className="text-[#4F46E5]" /> {formatGuessClock(seconds)}
+          <b className="text-[#4F46E5]">已收 {s.totalSubmissions} 个数字 · {s.uniquePlayers} 人</b>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${
+              isLiveTarget
+                ? s.hasTargetNumber
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-amber-50 text-amber-700'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {isLiveTarget
+              ? s.hasTargetNumber
+                ? '目标数字已锁定'
+                : '游戏中输入目标数字'
+              : '预设目标数字'}
+          </span>
         </span>
         <div className="flex gap-2">
-          <button onClick={onRequestReset} disabled={busy}
-            className="flex items-center gap-1 rounded-lg border border-violet-200 px-3"><RotateCcw size={14} />重置</button>
-          <button disabled={busy || (s.phase === 'revealed' && !canAdvanceNextStage)} onClick={action.run}
-            className="rounded-lg bg-violet-700 px-4 py-2 text-white disabled:opacity-50">{action.title}</button>
+          <button
+            type="button"
+            onClick={onRequestReset}
+            disabled={busy}
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RotateCcw size={14} />
+            重置
+          </button>
+          <button
+            type="button"
+            disabled={
+              busy ||
+              (s.phase === 'revealed' && !canAdvanceNextStage) ||
+              (s.phase === 'closed' && !canRevealNow)
+            }
+            onClick={action.run}
+            className="cursor-pointer rounded-lg bg-[#4F46E5] px-4 py-1.5 text-white transition hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {action.title}
+          </button>
         </div>
       </div>
-      <div className="mt-2 flex gap-3 overflow-hidden border-t border-violet-100 pt-2 whitespace-nowrap text-slate-500">
-        {s.recentFeed.length ? s.recentFeed.slice(0, 5).map((item) =>
-          <span key={item.id} className="max-w-40 shrink-0 truncate">⚡ {item.senderName} 已锁定</span>) : '暂无提交'}
+
+      {/* Live Target Number Input Bar (shown in live mode before reveal) */}
+      {isLiveTarget && s.phase !== 'revealed' && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200/80 bg-indigo-50/50 px-3 py-2">
+          <div className="flex items-center gap-1.5 whitespace-nowrap">
+            {s.hasTargetNumber ? (
+              <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />
+            ) : (
+              <LockKeyhole size={15} className="shrink-0 text-[#4F46E5]" />
+            )}
+            <span className="font-semibold text-slate-800">
+              {s.hasTargetNumber ? '目标数字已录入' : '现场目标数字'}
+            </span>
+          </div>
+
+          <div className="relative flex min-w-[160px] flex-1 items-center">
+            <input
+              type={showSecret ? 'number' : 'password'}
+              inputMode={s.allowDecimal ? 'decimal' : 'numeric'}
+              step={s.allowDecimal ? 'any' : '1'}
+              value={liveTargetDraft}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (!s.allowDecimal && raw.includes('.')) {
+                  setLiveTargetDraft(raw.split('.')[0]);
+                  return;
+                }
+                setLiveTargetDraft(raw);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && canLockDraft && !busy) {
+                  e.preventDefault();
+                  props.onSetTarget(trimmedDraft);
+                  setLiveTargetDraft('');
+                }
+              }}
+              placeholder={
+                s.hasTargetNumber
+                  ? '输入新数字可覆盖更新'
+                  : s.allowDecimal
+                    ? '输入目标数字（支持小数）'
+                    : '输入目标数字（仅整数）'
+              }
+              className="h-8 w-full rounded-lg border border-slate-200 bg-white pr-8 pl-2.5 font-mono text-[13px] font-semibold text-slate-900 outline-none focus:border-[#4F46E5]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSecret((v) => !v)}
+              title={showSecret ? '隐藏目标数字' : '显示目标数字'}
+              aria-label={showSecret ? '隐藏目标数字' : '显示目标数字'}
+              className="absolute right-2 cursor-pointer text-slate-400 hover:text-slate-700"
+            >
+              {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={busy || !canLockDraft}
+            onClick={() => {
+              if (!canLockDraft) return;
+              props.onSetTarget(trimmedDraft);
+              setLiveTargetDraft('');
+            }}
+            className="h-8 shrink-0 cursor-pointer rounded-lg border border-[#4F46E5] bg-white px-3 text-[12.5px] font-semibold text-[#4F46E5] transition hover:bg-[#4F46E5] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {s.hasTargetNumber ? '更新数字' : '锁定数字'}
+          </button>
+        </div>
+      )}
+
+      <div className="mt-2 flex gap-3 overflow-hidden border-t border-slate-100 pt-2 whitespace-nowrap text-slate-500">
+        {s.recentFeed.length
+          ? s.recentFeed.slice(0, 5).map((item) => (
+              <span key={item.id} className="max-w-40 shrink-0 truncate">
+                ⚡ {item.senderName} 已锁定
+              </span>
+            ))
+          : '暂无提交'}
       </div>
     </section>
   );

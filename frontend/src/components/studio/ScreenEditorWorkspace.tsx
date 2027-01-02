@@ -8,7 +8,6 @@ import {
   Sparkles,
   Layers,
   ListOrdered,
-  SlidersHorizontal,
   ArrowUp,
   ArrowDown,
   QrCode,
@@ -36,7 +35,9 @@ import {
   AspectMode,
   BG_SHADOW_PRESETS,
   BgShadowMode,
-  CardSurfaceStyle,
+  CardBorderStyle,
+  CardEffectStyle,
+  CardShadowStyle,
   DanmakuMode,
   DanmakuPosition,
   DanmakuSpeed,
@@ -60,7 +61,54 @@ import {
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 type ScreenEditorSubTab = 'style' | 'split';
-type RightInspectorTab = 'visual' | 'elements' | 'danmaku';
+type RightInspectorTab = 'visual' | 'elements' | 'plugin' | 'danmaku';
+type GlobalSharedElementType = 'logo' | 'title' | 'qrcode' | 'countdown' | 'notice';
+
+const GLOBAL_SHARED_ELEMENTS: Array<{
+  type: GlobalSharedElementType;
+  label: string;
+  primaryLabel: string;
+  primaryPh: string;
+  subLabel?: string;
+  subPh?: string;
+}> = [
+  {
+    type: 'logo',
+    label: '品牌 Logo',
+    primaryLabel: '品牌文字',
+    primaryPh: '例如：星燃现场 SparkLive',
+  },
+  {
+    type: 'title',
+    label: '活动主标题',
+    primaryLabel: '主标题',
+    primaryPh: '输入活动主标题',
+    subLabel: '副标题',
+    subPh: '输入副标题',
+  },
+  {
+    type: 'qrcode',
+    label: '扫码二维码',
+    primaryLabel: '扫码主提示',
+    primaryPh: '例如：微信扫码参与',
+    subLabel: '扫码副提示',
+    subPh: '例如：同步大屏互动',
+  },
+  {
+    type: 'countdown',
+    label: '开场倒计时',
+    primaryLabel: '倒计时时间',
+    primaryPh: '例如：03:00',
+    subLabel: '倒计时说明',
+    subPh: '例如：本轮倒计时',
+  },
+  {
+    type: 'notice',
+    label: '系统公告',
+    primaryLabel: '公告内容',
+    primaryPh: '输入公告文本',
+  },
+];
 
 interface ScreenEditorWorkspaceProps {
   eventTitle: string;
@@ -174,9 +222,6 @@ const STYLE_PRESETS: Array<{
     swatch: 'from-[#2A1752] via-[#51256F] to-[#FB923C]',
     patch: {
       themeId: 'spark-violet',
-      frameStyle: 'classic-header',
-      cardStyle: 'glass',
-      danmakuMode: 'bottom',
     },
   },
   {
@@ -185,9 +230,6 @@ const STYLE_PRESETS: Array<{
     swatch: 'from-[#361428] via-[#6B2335] to-[#FBBF24]',
     patch: {
       themeId: 'ember-gold',
-      frameStyle: 'ceremony-border',
-      cardStyle: 'bordered',
-      danmakuMode: 'fullscreen',
     },
   },
   {
@@ -196,9 +238,6 @@ const STYLE_PRESETS: Array<{
     swatch: 'from-[#12183B] via-[#272D6B] to-[#F59E0B]',
     patch: {
       themeId: 'midnight-royal',
-      frameStyle: 'immersive-minimal',
-      cardStyle: 'glass',
-      danmakuMode: 'off',
     },
   },
   {
@@ -207,9 +246,6 @@ const STYLE_PRESETS: Array<{
     swatch: 'from-[#231445] via-[#592478] to-[#F472B6]',
     patch: {
       themeId: 'orchid-rose',
-      frameStyle: 'bottom-dock',
-      cardStyle: 'bordered',
-      danmakuMode: 'bottom',
     },
   },
 ];
@@ -249,6 +285,9 @@ const SlideThumbnail = React.memo(({ config, stage, globalStyle }: {
           ...config,
           frameStyle: config.frameStyle ?? globalStyle.frameStyle,
           cardStyle: config.cardStyle ?? globalStyle.cardStyle,
+          cardEffect: config.cardEffect ?? globalStyle.cardEffect,
+          cardBorder: config.cardBorder ?? globalStyle.cardBorder,
+          cardShadow: config.cardShadow ?? globalStyle.cardShadow,
           customBgColor: config.customBgColor ?? globalStyle.customBgColor,
           customBgImage: config.customBgImage ?? globalStyle.customBgImage,
           bgBrightness: config.bgBrightness ?? globalStyle.bgBrightness,
@@ -303,6 +342,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
     left: number;
   } | null>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
+  const [editingGlobalElementType, setEditingGlobalElementType] =
+    useState<GlobalSharedElementType | null>(null);
   const [testFullscreenOpen, setTestFullscreenOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<CanvasContextMenuPayload | null>(null);
   const [ctxShowOthers, setCtxShowOthers] = useState(false);
@@ -346,38 +387,68 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
       : null;
   const activeCanvasConfig: ScreenConfig | null = activeCustomStage?.customScreen ?? activeScreen?.config ?? null;
 
-  // Undo / Redo history for screen design & custom page changes
-  const [historyPast, setHistoryPast] = useState<
-    Array<{ screens: ScreenDisplayUnit[]; globalStyle: GlobalStyleSpec; stages: StudioStage[] }>
-  >([]);
-  const [historyFuture, setHistoryFuture] = useState<
-    Array<{ screens: ScreenDisplayUnit[]; globalStyle: GlobalStyleSpec; stages: StudioStage[] }>
-  >([]);
-  const lastSnapshotAtRef = useRef(0);
+  // Per-interface Undo / Redo history — strictly scoped to the currently displayed screen or custom page
+  const historyKey = activeCustomStage
+    ? `custom:${activeCustomStage.uid}`
+    : `screen:${activeScreen?.id ?? ''}`;
+  const [historyByTarget, setHistoryByTarget] = useState<
+    Record<
+      string,
+      {
+        past: Array<{ config: ScreenConfig; aspect?: ScreenAspect }>;
+        future: Array<{ config: ScreenConfig; aspect?: ScreenAspect }>;
+      }
+    >
+  >({});
+  const lastSnapshotAtByTargetRef = useRef<Record<string, number>>({});
+  const currentHistory = historyByTarget[historyKey] ?? { past: [], future: [] };
+
+  const pushHistorySnapshot = (
+    targetKey: string,
+    snapshot: { config: ScreenConfig; aspect?: ScreenAspect },
+    coalesce = false
+  ) => {
+    if (!targetKey) return;
+    const now = Date.now();
+    const lastAt = lastSnapshotAtByTargetRef.current[targetKey] ?? 0;
+    if (!coalesce || now - lastAt > 600) {
+      setHistoryByTarget((prev) => {
+        const cur = prev[targetKey] ?? { past: [], future: [] };
+        return {
+          ...prev,
+          [targetKey]: {
+            past: [...cur.past.slice(-29), snapshot],
+            future: [],
+          },
+        };
+      });
+      lastSnapshotAtByTargetRef.current[targetKey] = now;
+    }
+  };
 
   const commitScreens = (
     nextScreens: ScreenDisplayUnit[],
     nextGlobalStyle?: GlobalStyleSpec,
     coalesce = false
   ) => {
-    const now = Date.now();
-    if (!coalesce || now - lastSnapshotAtRef.current > 600) {
-      setHistoryPast((prev) => [...prev.slice(-29), { screens, globalStyle, stages }]);
-      setHistoryFuture([]);
-      lastSnapshotAtRef.current = now;
+    if (activeScreen) {
+      pushHistorySnapshot(
+        `screen:${activeScreen.id}`,
+        { config: activeScreen.config, aspect: activeScreen.aspect },
+        coalesce
+      );
     }
     if (nextGlobalStyle) onUpdateGlobalStyle(nextGlobalStyle);
     onUpdateScreens(nextScreens);
   };
 
   const commitCustomPageConfig = (nextConfig: ScreenConfig, coalesce = false) => {
-    if (!activeCustomStage || !onReorderStages) return;
-    const now = Date.now();
-    if (!coalesce || now - lastSnapshotAtRef.current > 600) {
-      setHistoryPast((prev) => [...prev.slice(-29), { screens, globalStyle, stages }]);
-      setHistoryFuture([]);
-      lastSnapshotAtRef.current = now;
-    }
+    if (!activeCustomStage || !onReorderStages || !activeCustomStage.customScreen) return;
+    pushHistorySnapshot(
+      `custom:${activeCustomStage.uid}`,
+      { config: activeCustomStage.customScreen },
+      coalesce
+    );
     onReorderStages(
       stages.map((st) =>
         st.uid === activeCustomStage.uid ? { ...st, customScreen: nextConfig } : st
@@ -386,39 +457,122 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
   };
 
   const handleUndo = () => {
-    if (historyPast.length === 0) return;
-    const previous = historyPast[historyPast.length - 1];
-    setHistoryPast((prev) => prev.slice(0, -1));
-    setHistoryFuture((prev) => [{ screens, globalStyle, stages }, ...prev.slice(0, 29)]);
-    onUpdateGlobalStyle(previous.globalStyle);
-    onUpdateScreens(previous.screens);
-    if (onReorderStages) onReorderStages(previous.stages);
+    if (!historyKey || currentHistory.past.length === 0) return;
+    const previous = currentHistory.past[currentHistory.past.length - 1];
+
+    if (activeCustomStage && activeCustomStage.customScreen && onReorderStages) {
+      const currentSnap = { config: activeCustomStage.customScreen };
+      setHistoryByTarget((prev) => {
+        const cur = prev[historyKey] ?? { past: [], future: [] };
+        return {
+          ...prev,
+          [historyKey]: {
+            past: cur.past.slice(0, -1),
+            future: [currentSnap, ...cur.future.slice(0, 29)],
+          },
+        };
+      });
+      onReorderStages(
+        stages.map((st) =>
+          st.uid === activeCustomStage.uid ? { ...st, customScreen: previous.config } : st
+        )
+      );
+      return;
+    }
+
+    if (!activeScreen) return;
+    const currentSnap = { config: activeScreen.config, aspect: activeScreen.aspect };
+    setHistoryByTarget((prev) => {
+      const cur = prev[historyKey] ?? { past: [], future: [] };
+      return {
+        ...prev,
+        [historyKey]: {
+          past: cur.past.slice(0, -1),
+          future: [currentSnap, ...cur.future.slice(0, 29)],
+        },
+      };
+    });
+    onUpdateScreens(
+      screens.map((sc) =>
+        sc.id === activeScreen.id
+          ? { ...sc, aspect: previous.aspect ?? sc.aspect, config: previous.config }
+          : sc
+      )
+    );
   };
 
   const handleRedo = () => {
-    if (historyFuture.length === 0) return;
-    const next = historyFuture[0];
-    setHistoryFuture((prev) => prev.slice(1));
-    setHistoryPast((prev) => [...prev.slice(-29), { screens, globalStyle, stages }]);
-    onUpdateGlobalStyle(next.globalStyle);
-    onUpdateScreens(next.screens);
-    if (onReorderStages) onReorderStages(next.stages);
+    if (!historyKey || currentHistory.future.length === 0) return;
+    const next = currentHistory.future[0];
+
+    if (activeCustomStage && activeCustomStage.customScreen && onReorderStages) {
+      const currentSnap = { config: activeCustomStage.customScreen };
+      setHistoryByTarget((prev) => {
+        const cur = prev[historyKey] ?? { past: [], future: [] };
+        return {
+          ...prev,
+          [historyKey]: {
+            past: [...cur.past.slice(-29), currentSnap],
+            future: cur.future.slice(1),
+          },
+        };
+      });
+      onReorderStages(
+        stages.map((st) =>
+          st.uid === activeCustomStage.uid ? { ...st, customScreen: next.config } : st
+        )
+      );
+      return;
+    }
+
+    if (!activeScreen) return;
+    const currentSnap = { config: activeScreen.config, aspect: activeScreen.aspect };
+    setHistoryByTarget((prev) => {
+      const cur = prev[historyKey] ?? { past: [], future: [] };
+      return {
+        ...prev,
+        [historyKey]: {
+          past: [...cur.past.slice(-29), currentSnap],
+          future: cur.future.slice(1),
+        },
+      };
+    });
+    onUpdateScreens(
+      screens.map((sc) =>
+        sc.id === activeScreen.id
+          ? { ...sc, aspect: next.aspect ?? sc.aspect, config: next.config }
+          : sc
+      )
+    );
   };
 
   const handleResetPreset = () => {
     if (!activeScreen) return;
+    const defaultStyle = createDefaultGlobalStyle('spark-violet');
     if (activeCustomStage) {
-      const resetCustom = createCustomPageScreenConfig(
-        activeCustomStage.name,
-        { themeId: globalStyle.themeId, frameStyle: 'immersive-minimal', cardStyle: 'glass' },
-        activeScreen.aspect === '32:9' ? '32:9' : '16:9'
-      );
+      const resetCustom: ScreenConfig = {
+        ...createCustomPageScreenConfig(
+          activeCustomStage.name,
+          { themeId: defaultStyle.themeId, frameStyle: 'immersive-minimal', cardStyle: 'glass' },
+          activeScreen.aspect === '32:9' ? '32:9' : '16:9'
+        ),
+        glowIntensity: defaultStyle.glowIntensity,
+        cardEffect: 'glass',
+        cardBorder: 'subtle',
+        cardShadow: 'soft',
+        customBgColor: '',
+        customBgImage: '',
+        bgBrightness: 100,
+        bgShadowMode: 'none',
+        bgShadowOpacity: 35,
+        danmakuEnabled: false,
+        danmakuMode: 'off',
+      };
       setSelectedWidgetId(null);
       commitCustomPageConfig(resetCustom);
       return;
     }
-    const defaultStyle = createDefaultGlobalStyle('spark-violet');
-    const resetConfig: ScreenConfig =
+    const baseResetConfig: ScreenConfig =
       activeScreen.role === 'main'
         ? createDefaultScreenConfig(
             eventTitle,
@@ -431,11 +585,31 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
             defaultStyle.themeId
           );
 
+    const resetConfig: ScreenConfig = {
+      ...baseResetConfig,
+      themeId: defaultStyle.themeId,
+      frameStyle: defaultStyle.frameStyle,
+      cardStyle: defaultStyle.cardStyle,
+      cardEffect: 'glass',
+      cardBorder: 'subtle',
+      cardShadow: 'soft',
+      glowIntensity: defaultStyle.glowIntensity,
+      customBgColor: '',
+      customBgImage: '',
+      bgBrightness: 100,
+      bgShadowMode: 'none',
+      bgShadowOpacity: 35,
+      danmakuMode: activeScreen.role === 'main' ? defaultStyle.danmakuMode : 'off',
+      danmakuEnabled: activeScreen.role === 'main' ? defaultStyle.danmakuEnabled : false,
+      danmakuSpeed: defaultStyle.danmakuSpeed,
+      danmakuPosition: defaultStyle.danmakuPosition,
+    };
+
     const nextScreens = screens.map((sc) =>
       sc.id === activeScreen.id ? { ...sc, config: resetConfig } : sc
     );
     setSelectedWidgetId(null);
-    commitScreens(nextScreens, activeScreen.role === 'main' ? defaultStyle : undefined);
+    commitScreens(nextScreens);
   };
 
   useEffect(() => {
@@ -496,6 +670,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
         themeId: patch.themeId ?? cur.themeId,
         frameStyle: patch.frameStyle ?? cur.frameStyle,
         cardStyle: patch.cardStyle ?? cur.cardStyle,
+        cardEffect: patch.cardEffect ?? cur.cardEffect,
+        cardBorder: patch.cardBorder ?? cur.cardBorder,
+        cardShadow: patch.cardShadow ?? cur.cardShadow,
         glowIntensity: patch.glowIntensity ?? cur.glowIntensity,
         customBgColor: 'customBgColor' in patch ? patch.customBgColor : cur.customBgColor,
         customBgImage: 'customBgImage' in patch ? patch.customBgImage : cur.customBgImage,
@@ -534,6 +711,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
         themeId: nextStyle.themeId,
         frameStyle: nextStyle.frameStyle,
         cardStyle: nextStyle.cardStyle,
+        cardEffect: nextStyle.cardEffect,
+        cardBorder: nextStyle.cardBorder,
+        cardShadow: nextStyle.cardShadow,
         glowIntensity: nextStyle.glowIntensity,
         customBgColor: nextStyle.customBgColor,
         customBgImage: nextStyle.customBgImage,
@@ -577,31 +757,6 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
       applyGlobalStylePatch({ customBgImage: dataUrl, customBgColor: undefined });
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleAddSubScreen = () => {
-    const subCount = screens.filter((s) => s.role === 'sub').length;
-    if (subCount >= 3) return;
-    const usedNames = new Set(screens.filter((s) => s.role === 'sub').map((s) => s.name));
-    const letters = ['A', 'B', 'C'];
-    const letter =
-      letters.find((l) => !Array.from(usedNames).some((n) => n.startsWith(`副屏 ${l}`))) ??
-      String(subCount + 1);
-    const newId = `screen-sub-${Date.now().toString(36)}`;
-    const newScreen: ScreenDisplayUnit = {
-      id: newId,
-      name: `副屏 ${letter}`,
-      role: 'sub',
-      aspect: '16:9',
-      description: '会员扩展副屏，可挂载任意持续活动',
-      config: createSubScreenConfig(
-        eventTitle,
-        subCount % 2 === 0 ? 'danmaku' : 'winners',
-        globalStyle.themeId
-      ),
-    };
-    onUpdateScreens([...screens, newScreen]);
-    setActiveScreenId(newId);
   };
 
   const handleDeleteSubScreen = (id: string) => {
@@ -817,7 +972,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
     }
     setSelectedWidgetId(newId);
     if (type === 'text' || type === 'image') {
-      setRightTab('elements');
+      setRightTab('plugin');
     }
   };
 
@@ -871,6 +1026,138 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
     setSelectedWidgetId(widgetId);
   };
 
+  /** Find reference text/subtext for a global shared element across active canvas, main screen, or defaults */
+  const getGlobalElementSeed = (type: GlobalSharedElementType) => {
+    const meta = WIDGET_META[type];
+    const fromCurrent = activeCanvasConfig?.widgets.find((w) => w.type === type);
+    const fromAnyScreen = screens.flatMap((sc) => sc.config.widgets).find((w) => w.type === type);
+    const ref = fromCurrent ?? fromAnyScreen;
+    const defaultText =
+      type === 'logo'
+        ? globalStyle.brandName
+        : type === 'title'
+          ? eventTitle
+          : meta.defaultRect.text ?? '';
+    const defaultSub =
+      type === 'title' ? globalStyle.headerSubtitle : meta.defaultRect.subtext ?? '';
+    return {
+      text: ref?.text ?? defaultText,
+      subtext: ref?.subtext ?? defaultSub,
+    };
+  };
+
+  /** Toggle a global shared element ON/OFF across ALL screens and custom pages */
+  const handleToggleGlobalElement = (type: GlobalSharedElementType, enable: boolean) => {
+    const meta = WIDGET_META[type];
+    const seed = getGlobalElementSeed(type);
+
+    const patchWidgets = (widgets: ScreenWidget[], scopeTag: string): ScreenWidget[] => {
+      const hasExisting = widgets.some((w) => w.type === type);
+      if (enable) {
+        if (hasExisting) {
+          return widgets.map((w) =>
+            w.type === type
+              ? {
+                  ...w,
+                  visible: true,
+                  removed: false,
+                  text: w.text || seed.text,
+                  subtext: w.subtext ?? (seed.subtext || undefined),
+                }
+              : w
+          );
+        }
+        const newWidget: ScreenWidget = {
+          id: `w-global-${type}-${scopeTag}-${Date.now().toString(36)}`,
+          type,
+          label: meta.label,
+          x: meta.defaultRect.x ?? 10,
+          y: meta.defaultRect.y ?? 10,
+          w: meta.defaultRect.w ?? 24,
+          h: meta.defaultRect.h ?? 14,
+          zIndex: meta.defaultRect.zIndex ?? 15,
+          visible: true,
+          removed: false,
+          locked: false,
+          opacity: 100,
+          text: seed.text,
+          subtext: seed.subtext || undefined,
+          showGlassBg: globalStyle.cardStyle !== 'minimal',
+        };
+        return [...widgets, newWidget];
+      }
+      return widgets.map((w) => (w.type === type ? { ...w, visible: false } : w));
+    };
+
+    const nextScreens = screens.map((sc) => ({
+      ...sc,
+      config: {
+        ...sc.config,
+        widgets: patchWidgets(sc.config.widgets, sc.id),
+      },
+    }));
+    const nextGlobalStyle =
+      type === 'logo' ? { ...globalStyle, showBrandLogo: enable } : undefined;
+    commitScreens(nextScreens, nextGlobalStyle);
+
+    if (onReorderStages && stages.some((st) => isCustomPageStage(st) && st.customScreen)) {
+      onReorderStages(
+        stages.map((st) =>
+          isCustomPageStage(st) && st.customScreen
+            ? {
+                ...st,
+                customScreen: {
+                  ...st.customScreen,
+                  widgets: patchWidgets(st.customScreen.widgets, st.uid),
+                },
+              }
+            : st
+        )
+      );
+    }
+  };
+
+  /** Edit text/subtext of a global shared element across ALL screens and custom pages */
+  const handleEditGlobalElement = (
+    type: GlobalSharedElementType,
+    field: 'text' | 'subtext',
+    value: string
+  ) => {
+    const patchList = (widgets: ScreenWidget[]) =>
+      widgets.map((w) => (w.type === type ? { ...w, [field]: value } : w));
+
+    const nextScreens = screens.map((sc) => ({
+      ...sc,
+      config: {
+        ...sc.config,
+        widgets: patchList(sc.config.widgets),
+      },
+    }));
+    const nextGlobalStyle =
+      type === 'logo' && field === 'text'
+        ? { ...globalStyle, brandName: value }
+        : type === 'title' && field === 'subtext'
+          ? { ...globalStyle, headerSubtitle: value }
+          : undefined;
+    commitScreens(nextScreens, nextGlobalStyle, true);
+
+    if (onReorderStages && stages.some((st) => isCustomPageStage(st) && st.customScreen)) {
+      onReorderStages(
+        stages.map((st) =>
+          isCustomPageStage(st) && st.customScreen
+            ? {
+                ...st,
+                customScreen: {
+                  ...st.customScreen,
+                  widgets: patchList(st.customScreen.widgets),
+                },
+              }
+            : st
+        )
+      );
+    }
+  };
+
   const handleImageFilePicked = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
@@ -888,26 +1175,116 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const mainScreens = screens.filter((sc) => sc.role === 'main');
+  const subScreens = screens.filter((sc) => sc.role === 'sub');
+
+  const renderScreenThumbnail = (sc: ScreenDisplayUnit, displayIndex: number) => {
+    const selected = sc.id === activeScreen?.id;
+    const thumbConfig =
+      selected && activeCustomStage?.customScreen ? activeCustomStage.customScreen : sc.config;
+    const thumbStage =
+      selected && activeCustomStage ? null : sc.role === 'main' ? previewSeqStage : null;
+    return (
+      <div
+        key={sc.id}
+        onClick={() => {
+          setActiveScreenId(sc.id);
+          setSelectedSubStageUid(null);
+          setSelectedWidgetId(null);
+        }}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setActiveScreenId(sc.id);
+            setSelectedSubStageUid(null);
+            setSelectedWidgetId(null);
+          }
+        }}
+        title={sc.name}
+        className={`group flex w-[144px] shrink-0 cursor-pointer flex-col rounded-xl p-1 transition-all ${
+          selected
+            ? 'bg-white shadow-[0_4px_14px_-3px_rgba(79,70,229,0.4)] ring-2 ring-[#4F46E5]'
+            : 'opacity-65 hover:bg-white/55 hover:opacity-100'
+        }`}
+      >
+        <div
+          className={`relative overflow-hidden rounded-lg bg-slate-900 transition ${
+            selected
+              ? 'border border-indigo-200/90 brightness-115 contrast-[1.04] shadow-xs'
+              : 'border border-slate-300/90 brightness-90 group-hover:brightness-100'
+          }`}
+        >
+          <SlideThumbnail
+            config={thumbConfig}
+            globalStyle={globalStyle}
+            stage={thumbStage}
+          />
+
+          <span
+            className={`absolute top-1 left-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded px-1 font-mono text-[11px] font-bold leading-none shadow-xs ${
+              selected ? 'bg-[#4F46E5] text-white' : 'bg-black/60 text-white/90'
+            }`}
+          >
+            {displayIndex}
+          </span>
+
+          {sc.role === 'sub' && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDeleteSubScreen(sc.id);
+              }}
+              title="删除副屏"
+              aria-label={`删除 ${sc.name}`}
+              className="absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded bg-black/60 text-white opacity-0 transition group-hover:opacity-100 hover:bg-red-600"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          )}
+
+          <span
+            className={`pointer-events-none absolute right-1 bottom-1 rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none shadow-xs ${
+              selected
+                ? sc.role === 'main'
+                  ? 'bg-[#4F46E5] text-white'
+                  : 'bg-emerald-500 text-white'
+                : sc.role === 'main'
+                  ? 'bg-black/65 text-white'
+                  : 'bg-emerald-600/85 text-white'
+            }`}
+          >
+            {sc.role === 'main' ? '主屏' : '副屏'}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#EAE5FA] via-[#F2EFFC] to-[#FBF2EC] text-slate-900">
-      {/* 3-Column Layout: Left 活动顺序 | Center (Stage Canvas + Bottom 所有屏幕 Horizontal Strip) | Right (元素工具 | 视觉预设) */}
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F3F4F8] text-slate-900">
+      {/* 3-Column Layout: Left 活动顺序 | Center (Top Screen Strip + Stage Canvas) | Right (视觉 | 元素 | 弹幕) */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-        {/* LEFT: 活动顺序 (Moved to the left of the canvas) — Strictly <= 340px */}
-        <aside className="flex max-h-[260px] w-full shrink-0 flex-col border-b border-violet-200/90 bg-[#F7F5FE] lg:max-h-none lg:w-[272px] lg:border-r lg:border-b-0">
-          <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-violet-200/80 bg-white/90 px-4 py-2.5 whitespace-nowrap">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <ListOrdered className="h-4 w-4 shrink-0 text-[#3F2E72]" />
-              <span className="truncate text-[13px] font-bold text-[#2B1F52]">
+        {/* LEFT: 活动顺序 — Aligned to 272px width with 活动编排 secondary sidebar */}
+        <aside className="flex max-h-[260px] w-full shrink-0 flex-col border-b border-slate-200/90 bg-[#F8F9FC] lg:max-h-none lg:w-[272px] lg:border-r lg:border-b-0">
+          <div className="flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-4 whitespace-nowrap">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#4F46E5]">
+                <ListOrdered className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate text-[14px] font-bold tracking-tight text-slate-900">
                 {activeScreen?.role === 'main' ? '活动顺序' : '持续活动'}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-[13px] text-slate-500">
-              共 <strong className="text-[15px] font-bold text-[#2B1F52]">{activeScreenStages.length}</strong> 项
+            <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[12px] font-semibold text-[#4F46E5]">
+              {activeScreenStages.length} 项
             </span>
           </div>
 
           {onReorderStages && activeScreen && (
-            <div className="shrink-0 border-b border-violet-200/70 bg-white/70 px-3 py-2">
+            <div className="shrink-0 border-b border-slate-200/70 bg-white/70 px-3 py-2">
               <button
                 type="button"
                 onClick={handleAddCustomPage}
@@ -921,7 +1298,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
 
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {activeScreenStages.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-violet-200 bg-white/70 px-3 py-8 text-center text-[13px] text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-white/70 px-3 py-8 text-center text-[13px] text-slate-400">
                 当前屏幕暂无挂载活动，可点击上方「添加界面」或前往「活动编排」
               </div>
             ) : (
@@ -951,10 +1328,10 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         isPreviewing
                           ? isCustom
                             ? 'border-sky-500 bg-sky-50 ring-1 ring-sky-400/35'
-                            : 'border-[#3F2E72] bg-violet-50 ring-1 ring-[#3F2E72]/25'
+                            : 'border-[#4F46E5] bg-indigo-50/60 ring-1 ring-[#3F2E72]/25'
                           : isCustom
                             ? 'border-sky-200 bg-white hover:border-sky-400'
-                            : 'border-violet-200/70 bg-white hover:border-violet-400'
+                            : 'border-slate-200/70 bg-white hover:border-indigo-300'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2">
@@ -963,7 +1340,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             isCustom
                               ? 'bg-sky-600 text-white'
                               : activeScreen?.role === 'main'
-                                ? 'bg-[#3F2E72] text-white'
+                                ? 'bg-[#4F46E5] text-white'
                                 : 'bg-emerald-600 text-white'
                           }`}
                         >
@@ -1028,7 +1405,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                                 handleMoveSequentialStage(idx, -1);
                               }}
                               aria-label="上移"
-                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-slate-500 hover:bg-violet-100 hover:text-[#3F2E72] disabled:opacity-30"
+                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-slate-500 hover:bg-indigo-50 hover:text-[#4F46E5] disabled:opacity-30"
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </button>
@@ -1040,7 +1417,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                                 handleMoveSequentialStage(idx, 1);
                               }}
                               aria-label="下移"
-                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-slate-500 hover:bg-violet-100 hover:text-[#3F2E72] disabled:opacity-30"
+                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-slate-500 hover:bg-indigo-50 hover:text-[#4F46E5] disabled:opacity-30"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </button>
@@ -1055,84 +1432,76 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
           </div>
         </aside>
 
-        {/* CENTER: Upper Big Stage Canvas + Bottom Horizontal All-Screens Strip */}
+        {/* CENTER: Top Horizontal Screen Strip + Big Stage Canvas */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 py-3.5 sm:px-6">
-            {activeScreen && activeCanvasConfig && (
-              <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-2.5">
-                <div className="flex flex-nowrap items-center justify-between gap-3 whitespace-nowrap">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[13px] font-semibold text-white ${
-                        activeCustomStage
-                          ? 'bg-sky-600'
-                          : activeScreen.role === 'main'
-                            ? 'bg-[#3F2E72]'
-                            : 'bg-emerald-600'
-                      }`}
-                    >
-                      {activeCustomStage ? '自定义界面' : activeScreen.role === 'main' ? '主屏' : '副屏'}
-                    </span>
-                    <h2 className="truncate text-[16px] font-bold text-[#2B1F52]">
-                      {activeCustomStage ? activeCustomStage.name : activeScreen.name}
-                    </h2>
-                    {activeCustomStage ? (
-                      <span className="shrink-0 rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[13px] font-medium text-sky-800 leading-none">
-                        独立画布
-                      </span>
-                    ) : (
-                      <span className="font-mono text-[13px] text-slate-500">
-                        {activeScreen.aspect}
-                      </span>
-                    )}
-                  </div>
+          {/* TOP (Directly Below Header, Between Left & Right Sidebars): Compact Screen Thumbnails + Action Buttons */}
+          <section className="shrink-0 border-b border-slate-300/80 bg-[#E3E6F0] px-4 py-1.5">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 flex-nowrap items-stretch gap-2.5 overflow-x-auto py-0.5">
+                {mainScreens.map((sc, idx) => renderScreenThumbnail(sc, idx + 1))}
 
-                  <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-                    <button
-                      type="button"
-                      disabled={historyPast.length === 0}
-                      onClick={handleUndo}
-                      title="撤销上一步操作"
-                      className="inline-flex h-9 w-[92px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 bg-white text-[13px] font-medium whitespace-nowrap text-slate-700 transition hover:border-violet-400 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Undo2 className="h-3.5 w-3.5" />
-                      上一步
-                    </button>
-                    <button
-                      type="button"
-                      disabled={historyFuture.length === 0}
-                      onClick={handleRedo}
-                      title="重做下一步操作"
-                      className="inline-flex h-9 w-[92px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 bg-white text-[13px] font-medium whitespace-nowrap text-slate-700 transition hover:border-violet-400 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Redo2 className="h-3.5 w-3.5" />
-                      下一步
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetPreset}
-                      title="恢复当前屏幕至默认预设"
-                      className="inline-flex h-9 w-[92px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 bg-white text-[13px] font-medium whitespace-nowrap text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      返回预设
-                    </button>
+                {mainScreens.length > 0 && subScreens.length > 0 && (
+                  <div
+                    className="mx-1 my-1 w-px shrink-0 self-stretch bg-slate-400/70"
+                    aria-hidden="true"
+                  />
+                )}
 
-                    <span className="mx-1 h-5 w-px bg-violet-200" />
+                {subScreens.map((sc, idx) => renderScreenThumbnail(sc, mainScreens.length + idx + 1))}
+              </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setTestFullscreenOpen(true)}
-                      className="inline-flex h-9 w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#3F2E72] text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#32235D]"
-                    >
-                      <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
-                      测试效果
-                    </button>
-                  </div>
+              {activeScreen && activeCanvasConfig && (
+                <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    disabled={currentHistory.past.length === 0}
+                    onClick={handleUndo}
+                    title="撤销当前界面上一步操作"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300/80 bg-white/95 px-2.5 text-[12.5px] font-medium whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    上一步
+                  </button>
+                  <button
+                    type="button"
+                    disabled={currentHistory.future.length === 0}
+                    onClick={handleRedo}
+                    title="重做当前界面下一步操作"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300/80 bg-white/95 px-2.5 text-[12.5px] font-medium whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Redo2 className="h-3.5 w-3.5" />
+                    下一步
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetPreset}
+                    title="仅恢复当前显示界面至默认预设"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300/80 bg-white/95 px-2.5 text-[12.5px] font-medium whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    返回预设
+                  </button>
+
+                  <span className="mx-0.5 h-5 w-px bg-slate-400/50" />
+
+                  <button
+                    type="button"
+                    onClick={() => setTestFullscreenOpen(true)}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] px-3 text-[12.5px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:bg-[#4338CA]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
+                    测试效果
+                  </button>
                 </div>
+              )}
+            </div>
+          </section>
 
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-3.5 py-2.5 sm:px-4">
+            {activeScreen && activeCanvasConfig && (
+              <div className="mx-auto my-auto flex w-full max-w-[1360px] flex-col gap-2">
                 {/* Big Stage Frame — Interactive drag/resize/delete/right-click menu */}
-                <div className="rounded-2xl border border-violet-200/90 bg-white p-3 shadow-sm">
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm">
                   <div className="rounded-xl">
                     <ScreenCanvasRenderer
                       key={activeCustomStage?.uid ?? activeScreenId}
@@ -1140,6 +1509,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         ...activeCanvasConfig,
                         frameStyle: activeCanvasConfig.frameStyle ?? globalStyle.frameStyle,
                         cardStyle: activeCanvasConfig.cardStyle ?? globalStyle.cardStyle,
+                        cardEffect: activeCanvasConfig.cardEffect ?? globalStyle.cardEffect,
+                        cardBorder: activeCanvasConfig.cardBorder ?? globalStyle.cardBorder,
+                        cardShadow: activeCanvasConfig.cardShadow ?? globalStyle.cardShadow,
                         customBgColor:
                           activeCanvasConfig.customBgColor ?? globalStyle.customBgColor,
                         customBgImage:
@@ -1178,7 +1550,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     />
                   </div>
                   <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-2 px-1 text-[13px] text-slate-500 whitespace-nowrap">
-                    <span>拖拽调整位置与区间 · 双击任意插件文字直接编辑 · 右键新增元素</span>
+                    <span>拖拽自动吸附对齐与测距（按住 Alt 自由微调）· 双击文字编辑 · 右键新增元素</span>
                     <span className={`shrink-0 ${activeCustomStage ? 'text-sky-700' : 'text-amber-700'}`}>
                       {activeCustomStage ? '当前界面所有元素均可自由编辑与删除' : '主活动区不可删除'}
                     </span>
@@ -1187,136 +1559,23 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
               </div>
             )}
           </main>
-
-          {/* BOTTOM: Horizontal Scrollable All-Screens Thumbnail Strip */}
-          <section className="shrink-0 border-t border-violet-200/90 bg-[#F7F5FE] px-4 py-2.5">
-            <div className="flex items-stretch gap-3">
-              {/* Compact Left Label & Add Button */}
-              <div className="flex w-[88px] shrink-0 flex-col items-center justify-center gap-1.5 border-r border-violet-200/80 pr-3">
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <Monitor className="h-4 w-4 shrink-0 text-[#3F2E72]" />
-                  <span className="text-[13px] font-bold text-[#2B1F52]">所有屏幕</span>
-                </div>
-                <span className="rounded bg-violet-100 px-2 py-0.5 font-mono text-[15px] font-bold leading-none text-violet-800">
-                  {screens.length}
-                </span>
-                {screens.filter((s) => s.role === 'sub').length < 3 && (
-                  <button
-                    type="button"
-                    onClick={handleAddSubScreen}
-                    title="新建副屏（最多 3 个）"
-                    aria-label="新建副屏"
-                    className="mt-0.5 inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-violet-200 bg-white text-[13px] font-medium whitespace-nowrap text-[#3F2E72] transition hover:bg-[#3F2E72] hover:text-white"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    副屏
-                  </button>
-                )}
-              </div>
-
-              {/* Horizontally Scrollable Screen Thumbnails */}
-              <div className="flex min-w-0 flex-1 flex-nowrap items-start gap-3 overflow-x-auto pb-1">
-                {screens.map((sc, idx) => {
-                  const selected = sc.id === activeScreen?.id;
-                  return (
-                    <div
-                      key={sc.id}
-                      onClick={() => {
-                        setActiveScreenId(sc.id);
-                        setSelectedSubStageUid(null);
-                        setSelectedWidgetId(null);
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setActiveScreenId(sc.id);
-                          setSelectedSubStageUid(null);
-                          setSelectedWidgetId(null);
-                        }
-                      }}
-                      className="group flex w-[176px] shrink-0 cursor-pointer flex-col gap-1"
-                    >
-                      <div
-                        className={`relative overflow-hidden rounded-lg border-2 bg-slate-900 shadow-xs transition ${
-                          selected
-                            ? 'border-[#3F2E72] ring-2 ring-violet-300/60'
-                            : 'border-violet-200/80 hover:border-violet-400'
-                        }`}
-                      >
-                        <SlideThumbnail
-                          config={sc.config}
-                          globalStyle={globalStyle}
-                          stage={sc.role === 'main' ? previewSeqStage : null}
-                        />
-
-                        <span
-                          className={`absolute top-1 left-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded px-1 font-mono text-[15px] font-bold leading-none shadow-xs ${
-                            selected ? 'bg-[#3F2E72] text-white' : 'bg-black/60 text-white'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-
-                        {sc.role === 'sub' && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteSubScreen(sc.id);
-                            }}
-                            title="删除副屏"
-                            aria-label={`删除 ${sc.name}`}
-                            className="absolute top-1 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-black/60 text-white opacity-0 transition group-hover:opacity-100 hover:bg-red-600"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-nowrap items-center justify-between gap-1 whitespace-nowrap px-0.5">
-                        <span
-                          className={`truncate text-[13px] font-semibold ${
-                            selected ? 'text-[#2B1F52]' : 'text-slate-700'
-                          }`}
-                        >
-                          {sc.name}
-                        </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[13px] font-medium leading-none ${
-                            sc.role === 'main'
-                              ? 'bg-violet-100 text-violet-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}
-                        >
-                          {sc.role === 'main' ? '主屏' : '副屏'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
         </div>
 
-        {/* RIGHT: 3-Tab Inspector (视觉 | 元素 | 弹幕) — Adapts to current interface type */}
-        <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-violet-200/90 bg-[#F7F5FE] lg:w-[340px] lg:border-t-0 lg:border-l">
-          {/* 3 Equal-Width Side-by-Side Sub-Tabs */}
-          <div className="grid shrink-0 grid-cols-3 gap-1.5 border-b border-violet-200/80 bg-white/90 p-3">
+        {/* RIGHT: 4-Tab Inspector (视觉 | 元素 | 插件 | 弹幕) — Adapts to current interface type */}
+        <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-slate-200/90 bg-[#ECEFF6] lg:w-[308px] lg:border-t-0 lg:border-l">
+          {/* 4 Equal-Width Side-by-Side Sub-Tabs (Text-only, no icons) */}
+          <div className="grid h-12 shrink-0 grid-cols-4 items-center gap-1 border-b border-slate-200/80 bg-white/85 px-3">
             {(
               [
-                { id: 'visual', label: '视觉', icon: Sparkles },
-                { id: 'elements', label: '元素', icon: SlidersHorizontal },
-                { id: 'danmaku', label: '弹幕', icon: MessageSquareText },
+                { id: 'visual', label: '视觉' },
+                { id: 'elements', label: '元素' },
+                { id: 'plugin', label: '插件' },
+                { id: 'danmaku', label: '弹幕' },
               ] as Array<{
                 id: RightInspectorTab;
                 label: string;
-                icon: React.ComponentType<{ className?: string }>;
               }>
             ).map((tab) => {
-              const Icon = tab.icon;
               const active = rightTab === tab.id;
               return (
                 <button
@@ -1325,13 +1584,12 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRightTab(tab.id)}
-                  className={`inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border text-[13px] font-semibold whitespace-nowrap transition ${
+                  className={`inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border text-[13px] font-semibold whitespace-nowrap transition ${
                     active
-                      ? 'border-[#3F2E72] bg-[#3F2E72] text-white shadow-2xs'
-                      : 'border-violet-200/80 bg-[#FAF9FE] text-slate-700 hover:border-violet-400 hover:text-[#2B1F52]'
+                      ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-2xs'
+                      : 'border-slate-200/80 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -1343,557 +1601,16 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
             {rightTab === 'elements' && activeScreen && activeCanvasConfig && (() => {
               const activeWidgets = activeCanvasConfig.widgets.filter((w) => !w.removed);
               const removedWidgets = activeCanvasConfig.widgets.filter((w) => w.removed);
-              const selectedWidget = activeWidgets.find((w) => w.id === selectedWidgetId) ?? null;
 
               return (
                 <>
-                  {/* Full text editor for ANY selected plugin/widget */}
-                  {selectedWidget && (() => {
-                    const labels: Record<WidgetType, { primary: string; primaryPh: string; sub?: string; subPh?: string }> = {
-                      logo: { primary: '品牌文字', primaryPh: '例如：星燃现场 SparkLive' },
-                      title: { primary: '主标题', primaryPh: '输入活动主标题', sub: '副标题', subPh: '输入副标题' },
-                      countdown: { primary: '倒计时时间', primaryPh: '例如：03:00', sub: '倒计时说明', subPh: '例如：本轮倒计时' },
-                      stage: { primary: '活动区标题', primaryPh: '留空自动跟随当前环节名', sub: '底部提示语', subPh: '留空自动生成玩法说明' },
-                      winners: { primary: '榜单标题', primaryPh: '例如：实时荣耀榜' },
-                      qrcode: { primary: '扫码主提示', primaryPh: '例如：微信扫码参与', sub: '扫码副提示', subPh: '例如：同步大屏互动' },
-                      danmaku: { primary: '弹幕文案（用 | 分隔多条）', primaryPh: '祝福1|祝福2|祝福3' },
-                      notice: { primary: '公告内容', primaryPh: '输入公告文本' },
-                      text: { primary: '主文本', primaryPh: '输入显示文字', sub: '补充说明（选填）', subPh: '输入副文本' },
-                      image: { primary: '图片名称', primaryPh: '输入图片名称', sub: '图片下方说明（选填）', subPh: '留空不显示底部文字条' },
-                    };
-                    const meta = labels[selectedWidget.type];
-
-                    return (
-                      <div className="space-y-2.5 rounded-2xl border border-orange-200 bg-orange-50/60 p-3.5">
-                        <div className="flex items-center justify-between text-[13px] font-bold text-orange-950">
-                          <span className="truncate">编辑插件：{selectedWidget.label}</span>
-                          {selectedWidget.type === 'stage' && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-white/80 px-1.5 py-0.5 text-[13px] font-medium text-amber-800">
-                              <Lock className="h-3 w-3" />
-                              不可删除
-                            </span>
-                          )}
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-[13px] font-medium text-orange-900/80">
-                            {meta.primary}
-                          </label>
-                          <input
-                            type="text"
-                            value={
-                              selectedWidget.type === 'image'
-                                ? selectedWidget.label
-                                : selectedWidget.text ?? ''
-                            }
-                            onChange={(e) =>
-                              handleUpdateWidget(
-                                selectedWidget.id,
-                                selectedWidget.type === 'image'
-                                  ? { label: e.target.value }
-                                  : { text: e.target.value }
-                              )
-                            }
-                            placeholder={meta.primaryPh}
-                            className="h-8 w-full rounded-lg border border-orange-200 bg-white px-2.5 text-[13px] text-slate-900 outline-none focus:border-orange-500"
-                          />
-                        </div>
-
-                        {meta.sub && (
-                          <div>
-                            <label className="mb-1 block text-[13px] font-medium text-orange-900/80">
-                              {meta.sub}
-                            </label>
-                            <input
-                              type="text"
-                              value={selectedWidget.subtext ?? ''}
-                              onChange={(e) =>
-                                handleUpdateWidget(selectedWidget.id, { subtext: e.target.value })
-                              }
-                              placeholder={meta.subPh}
-                              className="h-8 w-full rounded-lg border border-orange-200 bg-white px-2.5 text-[13px] text-slate-900 outline-none focus:border-orange-500"
-                            />
-                          </div>
-                        )}
-
-                        {(selectedWidget.type === 'title' || selectedWidget.type === 'text') && (
-                          <div>
-                            <div className="mb-1 text-[13px] font-medium text-orange-900/80">字号</div>
-                            <div className="grid grid-cols-3 gap-1.5">
-                              {(
-                                [
-                                  { id: 'sm', label: '偏小' },
-                                  { id: 'md', label: '标准' },
-                                  { id: 'lg', label: '大号' },
-                                ] as const
-                              ).map((sz) => (
-                                <button
-                                  key={sz.id}
-                                  type="button"
-                                  onClick={() =>
-                                    handleUpdateWidget(selectedWidget.id, { fontSize: sz.id })
-                                  }
-                                  className={`h-8 cursor-pointer rounded-lg border text-[13px] transition ${
-                                    (selectedWidget.fontSize ?? (selectedWidget.type === 'title' ? 'lg' : 'md')) === sz.id
-                                      ? 'border-orange-500 bg-orange-500 font-semibold text-white'
-                                      : 'border-orange-200 bg-white text-slate-700 hover:border-orange-400'
-                                  }`}
-                                >
-                                  {sz.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {selectedWidget.type === 'image' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              pendingImageInsertPos.current = null;
-                              const input = document.createElement('input');
-                              input.type = 'file';
-                              input.accept = 'image/*';
-                              input.onchange = () => {
-                                const file = input.files?.[0];
-                                if (!file) return;
-                                const reader = new FileReader();
-                                reader.onload = () => {
-                                  if (typeof reader.result === 'string') {
-                                    handleUpdateWidget(selectedWidget.id, { imageUrl: reader.result });
-                                  }
-                                };
-                                reader.readAsDataURL(file);
-                              };
-                              input.click();
-                            }}
-                            className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-orange-300 bg-white text-[13px] font-medium text-orange-900 hover:bg-orange-100"
-                          >
-                            <Upload className="h-3.5 w-3.5" />
-                            更换图片文件
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* 1. Active Widgets on Current Screen */}
-                  <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="mb-3 flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
-                      <span className="text-[13px] font-bold text-[#2B1F52]">当前界面元素</span>
-                      <span className="font-mono text-[13px] text-slate-500">
-                        <strong className="text-[15px] font-bold text-[#2B1F52]">
-                          {activeWidgets.filter((w) => w.visible).length}
-                        </strong>{' '}
-                        / {activeWidgets.length} 显示
-                      </span>
-                    </div>
-
-                    <div
-                      className={`space-y-2 ${
-                        activeWidgets.length > 7 ? 'h-[360px] overflow-y-auto pr-1' : ''
-                      }`}
-                    >
-                      {activeWidgets.map((w) => {
-                        const meta = WIDGET_META[w.type];
-                        const Icon = meta?.icon ?? Layers;
-                        const isCoreStage = !activeCustomStage && w.type === 'stage';
-                        const isSelected = selectedWidgetId === w.id;
-
-                        return (
-                          <div
-                            key={w.id}
-                            onClick={() => setSelectedWidgetId(w.id)}
-                            className={`flex cursor-pointer flex-nowrap items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
-                              isSelected
-                                ? 'border-orange-400 bg-orange-50/50'
-                                : w.visible
-                                  ? 'border-violet-200 bg-[#FAF9FE]'
-                                  : 'border-slate-200 bg-slate-50 opacity-60'
-                            }`}
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <Icon className="h-4 w-4 shrink-0 text-[#3F2E72]" />
-                              <span className="truncate text-[13px] font-semibold text-slate-900">
-                                {w.label || meta?.label}
-                              </span>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-1">
-                              {isCoreStage ? (
-                                <span
-                                  title="主要活动呈现区域不可删除"
-                                  className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-50 px-2 text-[13px] font-medium text-amber-800"
-                                >
-                                  <Lock className="h-3 w-3" />
-                                  不可删
-                                </span>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleWidgetVisible(w.id);
-                                    }}
-                                    title={w.visible ? '隐藏元素' : '显示元素'}
-                                    aria-label={w.visible ? '隐藏元素' : '显示元素'}
-                                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition ${
-                                      w.visible
-                                        ? 'bg-violet-100 text-[#3F2E72] hover:bg-violet-200'
-                                        : 'bg-slate-200 text-slate-500 hover:bg-slate-300'
-                                    }`}
-                                  >
-                                    {w.visible ? (
-                                      <Eye className="h-3.5 w-3.5" />
-                                    ) : (
-                                      <EyeOff className="h-3.5 w-3.5" />
-                                    )}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleRemoveWidget(w.id);
-                                    }}
-                                    title="删除元素（可在下方恢复）"
-                                    aria-label={`移除 ${w.label}`}
-                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 2. Recoverable Removed Elements */}
-                  {removedWidgets.length > 0 && (
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-                      <div className="mb-2.5 flex items-center justify-between text-[13px] font-bold text-amber-950">
-                        <span>已移除元素（可找回）</span>
-                        <span className="font-mono text-[15px] font-bold text-amber-800">
-                          {removedWidgets.length}
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {removedWidgets.map((w) => {
-                          const meta = WIDGET_META[w.type];
-                          const Icon = meta?.icon ?? Layers;
-                          return (
-                            <div
-                              key={w.id}
-                              className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2"
-                            >
-                              <div className="flex min-w-0 items-center gap-2">
-                                <Icon className="h-4 w-4 shrink-0 text-amber-700" />
-                                <span className="truncate text-[13px] font-medium text-slate-800">
-                                  {w.label}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleRestoreWidget(w.id)}
-                                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md bg-amber-500 px-2.5 text-[13px] font-semibold text-white hover:bg-amber-600"
-                              >
-                                <RotateCcw className="h-3 w-3" />
-                                恢复
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 3. Tool Elements Library (Add New Text / Image / Tools) */}
-                  <div className="rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="mb-2.5 text-[13px] font-bold text-[#2B1F52]">添加工具元素</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {ALL_WIDGET_TYPES.map((type) => {
-                        const meta = WIDGET_META[type];
-                        const Icon = meta.icon;
-                        return (
-                          <button
-                            key={type}
-                            type="button"
-                            onClick={() => {
-                              if (type === 'image') {
-                                pendingImageInsertPos.current = null;
-                                imageInputRef.current?.click();
-                              } else {
-                                handleAddWidget(type);
-                              }
-                            }}
-                            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-violet-200 bg-[#FAF9FE] px-2.5 text-[13px] font-medium whitespace-nowrap text-slate-800 transition hover:border-[#3F2E72] hover:bg-violet-50"
-                          >
-                            <Icon className="h-3.5 w-3.5 shrink-0 text-[#3F2E72]" />
-                            <span className="truncate">{meta.label}</span>
-                            <Plus className="ml-auto h-3.5 w-3.5 shrink-0 text-violet-500" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {/* 4. Card Texture & Brand Identity (Moved into 元素 tab) */}
+                  {/* 0. Layout Visual Presets (Moved into 元素 tab: 简洁 / 中等 / 全部 / 自定义) */}
                   {(() => {
                     const elemKind: 'custom' | 'main' | 'sub' = activeCustomStage
                       ? 'custom'
                       : activeScreen.role === 'main'
                         ? 'main'
                         : 'sub';
-                    const elemCardStyle = activeCustomStage
-                      ? (activeCanvasConfig.cardStyle ?? globalStyle.cardStyle)
-                      : globalStyle.cardStyle;
-                    const logoWidget = activeCanvasConfig.widgets.find((w) => w.type === 'logo');
-                    const showLogo =
-                      elemKind === 'custom'
-                        ? Boolean(logoWidget?.visible && !logoWidget?.removed)
-                        : globalStyle.showBrandLogo;
-
-                    return (
-                      <div className="space-y-3.5 rounded-2xl border border-violet-200/80 bg-white p-4 text-[13px]">
-                        <div className="font-bold text-[#2B1F52]">品牌元素与容器质感</div>
-
-                        <div>
-                          <div className="text-[13px] font-medium text-slate-600">信息卡片风格</div>
-                          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                            {(
-                              [
-                                { id: 'glass', label: '磨砂玻璃' },
-                                { id: 'bordered', label: '细腻描边' },
-                                { id: 'minimal', label: '无框极简' },
-                              ] as Array<{ id: CardSurfaceStyle; label: string }>
-                            ).map((cs) => (
-                              <button
-                                key={cs.id}
-                                type="button"
-                                onClick={() => applyGlobalStylePatch({ cardStyle: cs.id })}
-                                className={`h-8 cursor-pointer rounded-lg border text-[13px] transition ${
-                                  elemCardStyle === cs.id
-                                    ? 'border-[#3F2E72] bg-[#3F2E72] font-medium text-white'
-                                    : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
-                                }`}
-                              >
-                                {cs.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-slate-700">
-                            {elemKind === 'custom' ? '本页显示品牌 Logo' : '全屏统一显示品牌 Logo'}
-                          </span>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={showLogo}
-                            onClick={() =>
-                              applyGlobalStylePatch({ showBrandLogo: !showLogo })
-                            }
-                            className={`relative h-5 w-9 cursor-pointer rounded-full transition-colors ${
-                              showLogo ? 'bg-[#4B3688]' : 'bg-slate-300'
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-                                showLogo ? 'translate-x-4' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
-                        </div>
-
-                        {elemKind !== 'custom' && (
-                          <div>
-                            <label className="block text-[13px] font-medium text-slate-600">
-                              统一品牌署名
-                            </label>
-                            <input
-                              type="text"
-                              value={globalStyle.brandName}
-                              onChange={(e) => applyGlobalStylePatch({ brandName: e.target.value })}
-                              className="mt-1 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] text-slate-900 outline-none focus:border-violet-500"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </>
-              );
-            })()}
-            {/* ==================== TAB 2: 视觉（合并页面设置 + 视觉样式，随界面种类自适应） ==================== */}
-            {rightTab === 'visual' && activeScreen && activeCanvasConfig && (() => {
-              const kind: 'custom' | 'main' | 'sub' = activeCustomStage
-                ? 'custom'
-                : activeScreen.role === 'main'
-                  ? 'main'
-                  : 'sub';
-              const effectiveThemeId = activeCustomStage
-                ? activeCanvasConfig.themeId
-                : globalStyle.themeId;
-              const style = { ...(activeCustomStage ? activeCanvasConfig : globalStyle), ...visual.preview };
-              const effectiveBgColor = style.customBgColor;
-              const effectiveBgImage = style.customBgImage;
-              const effectiveBgBrightness = style.bgBrightness ?? 100;
-              const effectiveShadowMode: BgShadowMode = style.bgShadowMode ?? (effectiveBgImage ? 'full' : 'none');
-              const effectiveShadowOpacity = style.bgShadowOpacity ?? 45;
-              const currentAspect: AspectMode =
-                activeCustomStage
-                  ? activeCanvasConfig.aspect
-                  : activeScreen.aspect === '32:9'
-                    ? '32:9'
-                    : '16:9';
-              const mountedContinuous =
-                kind === 'sub'
-                  ? continuousStages.filter((st) => st.assignedScreenIds.includes(activeScreen.id))
-                  : [];
-
-              const handleUpdateAspect = (nextAspect: AspectMode) => {
-                if (activeCustomStage) {
-                  commitCustomPageConfig({ ...activeCanvasConfig, aspect: nextAspect });
-                  return;
-                }
-                const nextScreenAspect: ScreenAspect = nextAspect === '32:9' ? '32:9' : '16:9';
-                commitScreens(
-                  screens.map((sc) =>
-                    sc.id === activeScreen.id
-                      ? {
-                          ...sc,
-                          aspect: nextScreenAspect,
-                          config: { ...sc.config, aspect: nextAspect },
-                        }
-                      : sc
-                  )
-                );
-              };
-
-              const handleUpdatePageName = (nextName: string) => {
-                if (activeCustomStage && onReorderStages) {
-                  onReorderStages(
-                    stages.map((st) =>
-                      st.uid === activeCustomStage.uid ? { ...st, name: nextName } : st
-                    )
-                  );
-                  return;
-                }
-                onUpdateScreens(
-                  screens.map((sc) =>
-                    sc.id === activeScreen.id ? { ...sc, name: nextName } : sc
-                  )
-                );
-              };
-
-              return (
-                <>
-                  {/* 1. Page Settings (Merged into 视觉, adapts to 主屏 / 副屏 / 自定义界面) */}
-                  <div className="space-y-3 rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
-                      <span className="text-[13px] font-bold text-[#2B1F52]">页面设置</span>
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-[13px] font-semibold leading-none text-white ${
-                          kind === 'custom'
-                            ? 'bg-sky-600'
-                            : kind === 'main'
-                              ? 'bg-[#3F2E72]'
-                              : 'bg-emerald-600'
-                        }`}
-                      >
-                        {kind === 'custom' ? '自定义界面' : kind === 'main' ? '主屏' : '副屏'}
-                      </span>
-                    </div>
-
-                    {kind !== 'main' && (
-                      <div>
-                        <label className="block text-[13px] font-medium text-slate-600">
-                          {kind === 'custom' ? '界面名称' : '副屏名称'}
-                        </label>
-                        <input
-                          type="text"
-                          value={activeCustomStage ? activeCustomStage.name : activeScreen.name}
-                          onChange={(e) => handleUpdatePageName(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] text-slate-900 outline-none focus:border-violet-500"
-                        />
-                      </div>
-                    )}
-
-                    <div>
-                      <div className="mb-1.5 text-[13px] font-medium text-slate-600">画面比例</div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(
-                          [
-                            { id: '16:9', label: '16:9 标准宽屏' },
-                            { id: '32:9', label: '32:9 超宽拼接' },
-                          ] as Array<{ id: AspectMode; label: string }>
-                        ).map((ap) => (
-                          <button
-                            key={ap.id}
-                            type="button"
-                            onClick={() => handleUpdateAspect(ap.id)}
-                            className={`h-8 cursor-pointer rounded-lg border text-[13px] whitespace-nowrap transition ${
-                              currentAspect === ap.id
-                                ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
-                            }`}
-                          >
-                            {ap.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {kind === 'main' && (
-                      <div>
-                        <label className="block text-[13px] font-medium text-slate-600">
-                          主屏统一副标题
-                        </label>
-                        <input
-                          type="text"
-                          value={globalStyle.headerSubtitle}
-                          onChange={(e) =>
-                            applyGlobalStylePatch({ headerSubtitle: e.target.value })
-                          }
-                          className="mt-1 h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] text-slate-900 outline-none focus:border-violet-500"
-                        />
-                      </div>
-                    )}
-
-                    {kind === 'sub' && (
-                      <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
-                        <div className="text-[13px] font-medium text-slate-600">挂载持续活动</div>
-                        {mountedContinuous.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {mountedContinuous.map((c) => (
-                              <span
-                                key={c.uid}
-                                className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[13px] font-medium text-emerald-800"
-                              >
-                                {c.name}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-[13px] text-slate-400">
-                            暂无挂载，可前往「活动编排」拖入持续活动
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {kind === 'custom' && (
-                      <div className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[13px] text-sky-900">
-                        当前修改仅作用于此独立自定义界面，不影响其他环节。
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 2. Layout Visual Presets (简洁 / 中等 / 全部 / 自定义) */}
-                  {(() => {
                     type LayoutPresetId = 'simple' | 'medium' | 'all' | 'custom';
                     const PRESET_DEFS: Array<{
                       id: LayoutPresetId;
@@ -1973,7 +1690,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                       let nextWidgets: ScreenWidget[];
                       if (presetId === 'all') {
                         const templateConfig =
-                          kind === 'sub'
+                          elemKind === 'sub'
                             ? createSubScreenConfig(
                                 eventTitle,
                                 activeScreen.name.includes('荣耀') ? 'winners' : 'danmaku',
@@ -1992,7 +1709,6 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             w.type === 'image' ? false : (activeCanvasConfig.cardStyle ?? globalStyle.cardStyle) !== 'minimal',
                         }));
                       } else {
-                        // Start with all existing widgets hidden
                         nextWidgets = activeCanvasConfig.widgets.map((w) => ({
                           ...w,
                           visible: false,
@@ -2031,7 +1747,6 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             h: 46,
                           });
                         } else {
-                          // custom: ONLY 玩法主舞台
                           nextWidgets = ensureWidget(nextWidgets, 'stage', {
                             x: 5,
                             y: 6,
@@ -2060,11 +1775,11 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     const activePresetMeta = PRESET_DEFS.find((p) => p.id === detectedPreset);
 
                     return (
-                      <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-white p-4">
+                      <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
                         <div className="flex items-center justify-between whitespace-nowrap">
-                          <span className="text-[13px] font-bold text-[#2B1F52]">视觉预设</span>
+                          <span className="text-[13px] font-bold text-slate-900">视觉预设</span>
                           {activePresetMeta && (
-                            <span className="rounded bg-violet-100 px-2 py-0.5 text-[13px] font-medium leading-none text-violet-800">
+                            <span className="rounded bg-indigo-50 px-2 py-0.5 text-[13px] font-medium leading-none text-indigo-700">
                               {activePresetMeta.label}
                             </span>
                           )}
@@ -2079,8 +1794,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                                 onClick={() => applyLayoutPreset(p.id)}
                                 className={`h-8 cursor-pointer rounded-lg border text-[13px] font-medium whitespace-nowrap transition ${
                                   active
-                                    ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                    : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                                    ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                                 }`}
                               >
                                 {p.label}
@@ -2097,24 +1812,779 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     );
                   })()}
 
-                  {/* 3. Theme & Background Colors + Custom Background Color / Image */}
-                  <div className="space-y-3.5 rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-                        <Sparkles className="h-4 w-4 text-amber-500" />
-                        主体和背景配色
+                  {/* 0.5 Global Unified Elements (Applies across ALL screens & custom pages) */}
+                  <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-[13px] font-bold text-slate-900">全局统一元素</span>
+                      <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11.5px] font-medium leading-none text-[#4F46E5]">
+                        全屏生效
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {GLOBAL_SHARED_ELEMENTS.map((item) => {
+                        const Icon = WIDGET_META[item.type].icon;
+                        const allTargets = [
+                          ...screens.map((sc) => sc.config.widgets),
+                          ...stages
+                            .filter((st) => isCustomPageStage(st) && st.customScreen)
+                            .map((st) => st.customScreen!.widgets),
+                        ];
+                        const enabledCount = allTargets.filter((list) =>
+                          list.some((w) => w.type === item.type && w.visible && !w.removed)
+                        ).length;
+                        const isEnabled =
+                          allTargets.length > 0 && enabledCount === allTargets.length;
+                        const isPartial = enabledCount > 0 && enabledCount < allTargets.length;
+                        const isEditing = editingGlobalElementType === item.type;
+                        const seed = getGlobalElementSeed(item.type);
+
+                        return (
+                          <div
+                            key={item.type}
+                            className={`rounded-xl border transition ${
+                              isEditing
+                                ? 'border-[#4F46E5]/50 bg-indigo-50/35'
+                                : isEnabled
+                                  ? 'border-slate-200 bg-slate-50/80'
+                                  : 'border-slate-200/80 bg-white'
+                            }`}
+                          >
+                            <div className="flex flex-nowrap items-center justify-between gap-2 px-3 py-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <Icon
+                                  className={`h-4 w-4 shrink-0 ${
+                                    isEnabled || isPartial ? 'text-[#4F46E5]' : 'text-slate-400'
+                                  }`}
+                                />
+                                <span className="truncate text-[13px] font-semibold text-slate-900">
+                                  {item.label}
+                                </span>
+                                {isPartial && (
+                                  <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-amber-700">
+                                    部分开启
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingGlobalElementType(isEditing ? null : item.type)
+                                  }
+                                  title={`编辑全局${item.label}`}
+                                  aria-label={`编辑全局${item.label}`}
+                                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition ${
+                                    isEditing
+                                      ? 'bg-[#4F46E5] text-white'
+                                      : 'text-slate-400 hover:bg-indigo-50 hover:text-[#4F46E5]'
+                                  }`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={isEnabled}
+                                  aria-label={`全屏开关${item.label}`}
+                                  onClick={() => handleToggleGlobalElement(item.type, !isEnabled)}
+                                  className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+                                    isEnabled ? 'bg-[#4F46E5]' : 'bg-slate-300'
+                                  }`}
+                                >
+                                  <span
+                                    className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                                      isEnabled ? 'translate-x-4' : 'translate-x-0'
+                                    }`}
+                                  />
+                                </button>
+                              </div>
+                            </div>
+
+                            {isEditing && (
+                              <div className="space-y-2 border-t border-indigo-100/90 px-3 pt-2 pb-2.5">
+                                <div>
+                                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
+                                    {item.primaryLabel}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={seed.text}
+                                    onChange={(e) =>
+                                      handleEditGlobalElement(item.type, 'text', e.target.value)
+                                    }
+                                    placeholder={item.primaryPh}
+                                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] text-slate-900 outline-none focus:border-[#4F46E5]"
+                                  />
+                                </div>
+                                {item.subLabel && (
+                                  <div>
+                                    <label className="mb-1 block text-[12px] font-medium text-slate-600">
+                                      {item.subLabel}
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={seed.subtext}
+                                      onChange={(e) =>
+                                        handleEditGlobalElement(item.type, 'subtext', e.target.value)
+                                      }
+                                      placeholder={item.subPh}
+                                      className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] text-slate-900 outline-none focus:border-[#4F46E5]"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 1. Active Widgets on Current Screen */}
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="mb-3 flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-[13px] font-bold text-slate-900">当前界面元素</span>
+                      <span className="font-mono text-[13px] text-slate-500">
+                        <strong className="text-[15px] font-bold text-slate-900">
+                          {activeWidgets.filter((w) => w.visible).length}
+                        </strong>{' '}
+                        / {activeWidgets.length} 显示
+                      </span>
+                    </div>
+
+                    <div
+                      className={`space-y-2 ${
+                        activeWidgets.length > 7 ? 'h-[360px] overflow-y-auto pr-1' : ''
+                      }`}
+                    >
+                      {activeWidgets.map((w) => {
+                        const meta = WIDGET_META[w.type];
+                        const Icon = meta?.icon ?? Layers;
+                        const isCoreStage = !activeCustomStage && w.type === 'stage';
+                        const isSelected = selectedWidgetId === w.id;
+
+                        return (
+                          <div
+                            key={w.id}
+                            onClick={() => setSelectedWidgetId(w.id)}
+                            className={`flex cursor-pointer flex-nowrap items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
+                              isSelected
+                                ? 'border-orange-400 bg-orange-50/50'
+                                : w.visible
+                                  ? 'border-slate-200 bg-slate-50/80'
+                                  : 'border-slate-200 bg-slate-50 opacity-60'
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Icon className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                              <span className="truncate text-[13px] font-semibold text-slate-900">
+                                {w.label || meta?.label}
+                              </span>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedWidgetId(w.id);
+                                  setRightTab('plugin');
+                                }}
+                                title={`编辑「${w.label || meta?.label}」`}
+                                aria-label={`编辑 ${w.label || meta?.label}`}
+                                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-indigo-50 hover:text-[#4F46E5]"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              {isCoreStage ? (
+                                <span
+                                  title="主要活动呈现区域不可删除"
+                                  className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-50 px-2 text-[13px] font-medium text-amber-800"
+                                >
+                                  <Lock className="h-3 w-3" />
+                                  不可删
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleWidgetVisible(w.id);
+                                    }}
+                                    title={w.visible ? '隐藏元素' : '显示元素'}
+                                    aria-label={w.visible ? '隐藏元素' : '显示元素'}
+                                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition ${
+                                      w.visible
+                                        ? 'bg-indigo-50 text-[#4F46E5] hover:bg-slate-200'
+                                        : 'bg-slate-200 text-slate-500 hover:bg-slate-300'
+                                    }`}
+                                  >
+                                    {w.visible ? (
+                                      <Eye className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <EyeOff className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRemoveWidget(w.id);
+                                    }}
+                                    title="删除元素（可在下方恢复）"
+                                    aria-label={`移除 ${w.label}`}
+                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 2. Recoverable Removed Elements */}
+                  {removedWidgets.length > 0 && (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+                      <div className="mb-2.5 flex items-center justify-between text-[13px] font-bold text-amber-950">
+                        <span>已移除元素（可找回）</span>
+                        <span className="font-mono text-[15px] font-bold text-amber-800">
+                          {removedWidgets.length}
+                        </span>
                       </div>
-                      {(effectiveBgColor || effectiveBgImage || effectiveBgBrightness !== 100) && (
+                      <div className="space-y-2">
+                        {removedWidgets.map((w) => {
+                          const meta = WIDGET_META[w.type];
+                          const Icon = meta?.icon ?? Layers;
+                          return (
+                            <div
+                              key={w.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <Icon className="h-4 w-4 shrink-0 text-amber-700" />
+                                <span className="truncate text-[13px] font-medium text-slate-800">
+                                  {w.label}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreWidget(w.id)}
+                                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md bg-amber-500 px-2.5 text-[13px] font-semibold text-white hover:bg-amber-600"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                恢复
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3. Tool Elements Library (Add New Text / Image / Tools) */}
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="mb-2.5 text-[13px] font-bold text-slate-900">添加工具元素</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {ALL_WIDGET_TYPES.map((type) => {
+                        const meta = WIDGET_META[type];
+                        const Icon = meta.icon;
+                        return (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => {
+                              if (type === 'image') {
+                                pendingImageInsertPos.current = null;
+                                imageInputRef.current?.click();
+                              } else {
+                                handleAddWidget(type);
+                              }
+                            }}
+                            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-[13px] font-medium whitespace-nowrap text-slate-800 transition hover:border-[#4F46E5] hover:bg-slate-50"
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0 text-[#4F46E5]" />
+                            <span className="truncate">{meta.label}</span>
+                            <Plus className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+
+            {/* ==================== TAB 2: 插件（独立插件内容与位置编辑子菜单） ==================== */}
+            {rightTab === 'plugin' && activeScreen && activeCanvasConfig && (() => {
+              const activeWidgets = activeCanvasConfig.widgets.filter((w) => !w.removed);
+              const selectedWidget = activeWidgets.find((w) => w.id === selectedWidgetId) ?? null;
+              const labels: Record<
+                WidgetType,
+                { primary: string; primaryPh: string; sub?: string; subPh?: string }
+              > = {
+                logo: { primary: '品牌文字', primaryPh: '例如：星燃现场 SparkLive' },
+                title: { primary: '主标题', primaryPh: '输入活动主标题', sub: '副标题', subPh: '输入副标题' },
+                countdown: { primary: '倒计时时间', primaryPh: '例如：03:00', sub: '倒计时说明', subPh: '例如：本轮倒计时' },
+                stage: { primary: '活动区标题', primaryPh: '留空不显示顶部标题', sub: '底部提示语', subPh: '留空自动生成玩法说明' },
+                winners: { primary: '榜单标题', primaryPh: '例如：实时荣耀榜' },
+                qrcode: { primary: '扫码主提示', primaryPh: '例如：微信扫码参与', sub: '扫码副提示', subPh: '例如：同步大屏互动' },
+                danmaku: { primary: '弹幕文案（用 | 分隔多条）', primaryPh: '祝福1|祝福2|祝福3' },
+                notice: { primary: '公告内容', primaryPh: '输入公告文本' },
+                text: { primary: '主文本', primaryPh: '输入显示文字', sub: '补充说明（选填）', subPh: '输入副文本' },
+                image: { primary: '图片名称', primaryPh: '输入图片名称', sub: '图片下方说明（选填）', subPh: '留空不显示底部文字条' },
+              };
+
+              return (
+                <>
+                  {/* Quick Plugin Selector */}
+                  <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="flex items-center justify-between whitespace-nowrap">
+                      <span className="text-[13px] font-bold text-slate-900">选择编辑插件</span>
+                      <span className="font-mono text-[12px] text-slate-500">
+                        {activeWidgets.length} 项
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeWidgets.map((w) => {
+                        const active = selectedWidget?.id === w.id;
+                        return (
+                          <button
+                            key={w.id}
+                            type="button"
+                            onClick={() => setSelectedWidgetId(w.id)}
+                            className={`inline-flex h-7 max-w-full cursor-pointer items-center rounded-lg border px-2.5 text-[12px] font-medium transition ${
+                              active
+                                ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white shadow-2xs'
+                                : w.visible
+                                  ? 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-indigo-300 hover:text-slate-900'
+                                  : 'border-slate-200/80 bg-slate-50/50 text-slate-400 hover:border-slate-300'
+                            }`}
+                          >
+                            <span className="truncate">{w.label || WIDGET_META[w.type]?.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Selected Plugin Detailed Editor */}
+                  {selectedWidget ? (() => {
+                    const meta = labels[selectedWidget.type];
+                    const isCoreStage = !activeCustomStage && selectedWidget.type === 'stage';
+
+                    return (
+                      <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                        <div className="flex items-center justify-between gap-2 text-[13px] font-bold text-slate-900">
+                          <span className="truncate">
+                            编辑插件：{selectedWidget.label || WIDGET_META[selectedWidget.type]?.label}
+                          </span>
+                          {isCoreStage ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[12px] font-medium text-amber-800">
+                              <Lock className="h-3 w-3" />
+                              不可删
+                            </span>
+                          ) : (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleWidgetVisible(selectedWidget.id)}
+                                title={selectedWidget.visible ? '隐藏插件' : '显示插件'}
+                                className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition ${
+                                  selectedWidget.visible
+                                    ? 'bg-indigo-50 text-[#4F46E5] hover:bg-indigo-100'
+                                    : 'bg-slate-200 text-slate-500 hover:bg-slate-300'
+                                }`}
+                              >
+                                {selectedWidget.visible ? (
+                                  <Eye className="h-3.5 w-3.5" />
+                                ) : (
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveWidget(selectedWidget.id)}
+                                title="删除插件"
+                                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[12.5px] font-medium text-slate-600">
+                            {meta.primary}
+                          </label>
+                          <input
+                            type="text"
+                            value={
+                              selectedWidget.type === 'image'
+                                ? selectedWidget.label
+                                : selectedWidget.type === 'stage' &&
+                                    selectedWidget.text === '核心互动主画布'
+                                  ? ''
+                                  : selectedWidget.text ?? ''
+                            }
+                            onChange={(e) =>
+                              handleUpdateWidget(
+                                selectedWidget.id,
+                                selectedWidget.type === 'image'
+                                  ? { label: e.target.value }
+                                  : { text: e.target.value }
+                              )
+                            }
+                            placeholder={meta.primaryPh}
+                            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-900 outline-none focus:border-[#4F46E5]"
+                          />
+                        </div>
+
+                        {meta.sub && (
+                          <div>
+                            <label className="mb-1 block text-[12.5px] font-medium text-slate-600">
+                              {meta.sub}
+                            </label>
+                            <input
+                              type="text"
+                              value={selectedWidget.subtext ?? ''}
+                              onChange={(e) =>
+                                handleUpdateWidget(selectedWidget.id, { subtext: e.target.value })
+                              }
+                              placeholder={meta.subPh}
+                              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-900 outline-none focus:border-[#4F46E5]"
+                            />
+                          </div>
+                        )}
+
+                        {(selectedWidget.type === 'title' || selectedWidget.type === 'text') && (
+                          <div>
+                            <div className="mb-1.5 text-[12.5px] font-medium text-slate-600">字号</div>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {(
+                                [
+                                  { id: 'sm', label: '偏小' },
+                                  { id: 'md', label: '标准' },
+                                  { id: 'lg', label: '大号' },
+                                ] as const
+                              ).map((sz) => (
+                                <button
+                                  key={sz.id}
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateWidget(selectedWidget.id, { fontSize: sz.id })
+                                  }
+                                  className={`h-8 cursor-pointer rounded-lg border text-[13px] transition ${
+                                    (selectedWidget.fontSize ??
+                                      (selectedWidget.type === 'title' ? 'lg' : 'md')) === sz.id
+                                      ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                      : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                  }`}
+                                >
+                                  {sz.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {selectedWidget.type === 'image' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              pendingImageInsertPos.current = null;
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'image/*';
+                              input.onchange = () => {
+                                const file = input.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  if (typeof reader.result === 'string') {
+                                    handleUpdateWidget(selectedWidget.id, {
+                                      imageUrl: reader.result,
+                                    });
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              };
+                              input.click();
+                            }}
+                            className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50/80 text-[13px] font-medium text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/50"
+                          >
+                            <Upload className="h-3.5 w-3.5 text-[#4F46E5]" />
+                            更换图片文件
+                          </button>
+                        )}
+
+                        {/* Position & Size Precision Controls */}
+                        <div className="space-y-2 border-t border-slate-100 pt-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[12.5px] font-medium text-slate-600">
+                              位置与尺寸 (%)
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateWidget(selectedWidget.id, {
+                                    x: Math.round(((100 - selectedWidget.w) / 2) * 2) / 2,
+                                  })
+                                }
+                                className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:text-[#4F46E5]"
+                              >
+                                水平居中
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateWidget(selectedWidget.id, {
+                                    y: Math.round(((100 - selectedWidget.h) / 2) * 2) / 2,
+                                  })
+                                }
+                                className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:text-[#4F46E5]"
+                              >
+                                垂直居中
+                              </button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            {(
+                              [
+                                { key: 'x', label: 'X', min: 0, max: Math.max(0, 100 - selectedWidget.w) },
+                                { key: 'y', label: 'Y', min: 0, max: Math.max(0, 100 - selectedWidget.h) },
+                                { key: 'w', label: '宽', min: 12, max: Math.max(12, 100 - selectedWidget.x) },
+                                { key: 'h', label: '高', min: 8, max: Math.max(8, 100 - selectedWidget.y) },
+                              ] as const
+                            ).map((dim) => (
+                              <label
+                                key={dim.key}
+                                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1"
+                              >
+                                <span className="w-4 shrink-0 text-[12px] font-medium text-slate-500">
+                                  {dim.label}
+                                </span>
+                                <input
+                                  type="number"
+                                  step={0.5}
+                                  min={dim.min}
+                                  max={dim.max}
+                                  value={selectedWidget[dim.key]}
+                                  onChange={(e) => {
+                                    const num = Number(e.target.value);
+                                    if (!Number.isFinite(num)) return;
+                                    const clamped = Math.max(dim.min, Math.min(dim.max, num));
+                                    handleUpdateWidget(selectedWidget.id, { [dim.key]: clamped });
+                                  }}
+                                  className="w-full bg-transparent font-mono text-[12.5px] font-semibold text-slate-900 outline-none"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })() : (
+                    <div className="rounded-2xl border border-dashed border-slate-300/90 bg-white/80 px-4 py-8 text-center text-[13px] text-slate-500 shadow-xs">
+                      点击上方任意插件，或在左侧画布中选中插件即可开始编辑
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+            {/* ==================== TAB 3: 视觉（合并页面设置 + 视觉样式，随界面种类自适应） ==================== */}
+            {rightTab === 'visual' && activeScreen && activeCanvasConfig && (() => {
+              const kind: 'custom' | 'main' | 'sub' = activeCustomStage
+                ? 'custom'
+                : activeScreen.role === 'main'
+                  ? 'main'
+                  : 'sub';
+              const resolvedStyle = {
+                ...globalStyle,
+                themeId: activeCanvasConfig.themeId ?? globalStyle.themeId,
+                frameStyle: activeCanvasConfig.frameStyle ?? globalStyle.frameStyle,
+                cardStyle: activeCanvasConfig.cardStyle ?? globalStyle.cardStyle,
+                cardEffect: activeCanvasConfig.cardEffect ?? globalStyle.cardEffect,
+                cardBorder: activeCanvasConfig.cardBorder ?? globalStyle.cardBorder,
+                cardShadow: activeCanvasConfig.cardShadow ?? globalStyle.cardShadow,
+                glowIntensity: activeCanvasConfig.glowIntensity ?? globalStyle.glowIntensity,
+                customBgColor: activeCanvasConfig.customBgColor ?? globalStyle.customBgColor,
+                customBgImage: activeCanvasConfig.customBgImage ?? globalStyle.customBgImage,
+                bgBrightness: activeCanvasConfig.bgBrightness ?? globalStyle.bgBrightness,
+                bgShadowMode: activeCanvasConfig.bgShadowMode ?? globalStyle.bgShadowMode,
+                bgShadowOpacity: activeCanvasConfig.bgShadowOpacity ?? globalStyle.bgShadowOpacity,
+              };
+              const effectiveThemeId = resolvedStyle.themeId;
+              const style = { ...resolvedStyle, ...visual.preview };
+              const effectiveBgColor = style.customBgColor;
+              const effectiveBgImage = style.customBgImage;
+              const effectiveBgBrightness = style.bgBrightness ?? 100;
+              const effectiveShadowMode: BgShadowMode = style.bgShadowMode ?? (effectiveBgImage ? 'full' : 'none');
+              const effectiveShadowOpacity = style.bgShadowOpacity ?? 45;
+              const currentAspect: AspectMode =
+                activeCustomStage
+                  ? activeCanvasConfig.aspect
+                  : activeScreen.aspect === '32:9'
+                    ? '32:9'
+                    : '16:9';
+              const mountedContinuous =
+                kind === 'sub'
+                  ? continuousStages.filter((st) => st.assignedScreenIds.includes(activeScreen.id))
+                  : [];
+
+              const handleUpdateAspect = (nextAspect: AspectMode) => {
+                if (activeCustomStage) {
+                  commitCustomPageConfig({ ...activeCanvasConfig, aspect: nextAspect });
+                  return;
+                }
+                const nextScreenAspect: ScreenAspect = nextAspect === '32:9' ? '32:9' : '16:9';
+                commitScreens(
+                  screens.map((sc) =>
+                    sc.id === activeScreen.id
+                      ? {
+                          ...sc,
+                          aspect: nextScreenAspect,
+                          config: { ...sc.config, aspect: nextAspect },
+                        }
+                      : sc
+                  )
+                );
+              };
+
+              const handleUpdatePageName = (nextName: string) => {
+                if (activeCustomStage && onReorderStages) {
+                  onReorderStages(
+                    stages.map((st) =>
+                      st.uid === activeCustomStage.uid ? { ...st, name: nextName } : st
+                    )
+                  );
+                  return;
+                }
+                onUpdateScreens(
+                  screens.map((sc) =>
+                    sc.id === activeScreen.id ? { ...sc, name: nextName } : sc
+                  )
+                );
+              };
+
+              return (
+                <>
+                  {/* 1. Page Settings (Merged into 视觉, adapts to 主屏 / 副屏 / 自定义界面) */}
+                  <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-[13px] font-bold text-slate-900">页面设置</span>
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[13px] font-semibold leading-none text-white ${
+                          kind === 'custom'
+                            ? 'bg-sky-600'
+                            : kind === 'main'
+                              ? 'bg-[#4F46E5]'
+                              : 'bg-emerald-600'
+                        }`}
+                      >
+                        {kind === 'custom' ? '自定义界面' : kind === 'main' ? '主屏' : '副屏'}
+                      </span>
+                    </div>
+
+                    {kind !== 'main' && (
+                      <div>
+                        <label className="block text-[13px] font-medium text-slate-600">
+                          {kind === 'custom' ? '界面名称' : '副屏名称'}
+                        </label>
+                        <input
+                          type="text"
+                          value={activeCustomStage ? activeCustomStage.name : activeScreen.name}
+                          onChange={(e) => handleUpdatePageName(e.target.value)}
+                          className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-[13px] text-slate-900 outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="mb-1.5 text-[13px] font-medium text-slate-600">画面比例</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(
+                          [
+                            { id: '16:9', label: '16:9 标准宽屏' },
+                            { id: '32:9', label: '32:9 超宽拼接' },
+                          ] as Array<{ id: AspectMode; label: string }>
+                        ).map((ap) => (
+                          <button
+                            key={ap.id}
+                            type="button"
+                            onClick={() => handleUpdateAspect(ap.id)}
+                            className={`h-8 cursor-pointer rounded-lg border text-[13px] whitespace-nowrap transition ${
+                              currentAspect === ap.id
+                                ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                            }`}
+                          >
+                            {ap.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {kind === 'sub' && (
+                      <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
+                        <div className="text-[13px] font-medium text-slate-600">挂载持续活动</div>
+                        {mountedContinuous.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {mountedContinuous.map((c) => (
+                              <span
+                                key={c.uid}
+                                className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[13px] font-medium text-emerald-800"
+                              >
+                                {c.name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-[13px] text-slate-400">
+                            暂无挂载，可前往「活动编排」拖入持续活动
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {kind === 'custom' && (
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[13px] text-sky-900">
+                        当前修改仅作用于此独立自定义界面，不影响其他环节。
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2. Background (Merged Theme Colors, Custom Color/Image, Brightness & Shadow) */}
+                  <div className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="flex items-center justify-between">
+                      <div className="text-[13px] font-bold text-slate-900">
+                        背景
+                      </div>
+                      {(effectiveBgColor ||
+                        effectiveBgImage ||
+                        effectiveBgBrightness !== 100 ||
+                        effectiveShadowMode !== 'none') && (
                         <button
                           type="button"
                           onClick={() =>
                             applyGlobalStylePatch({
-                              customBgColor: undefined,
-                              customBgImage: undefined,
+                              customBgColor: '',
+                              customBgImage: '',
                               bgBrightness: 100,
+                              bgShadowMode: 'none',
                             })
                           }
-                          className="inline-flex cursor-pointer items-center gap-1 text-[13px] font-medium text-violet-700 hover:text-violet-950"
+                          className="inline-flex cursor-pointer items-center gap-1 text-[13px] font-medium text-indigo-600 hover:text-slate-900"
                         >
                           <RotateCcw className="h-3 w-3" />
                           恢复默认
@@ -2135,14 +2605,14 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             onClick={() =>
                               applyGlobalStylePatch({
                                 ...preset.patch,
-                                customBgColor: undefined,
-                                customBgImage: undefined,
+                                customBgColor: '',
+                                customBgImage: '',
                               })
                             }
                             className={`flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
                               active
-                                ? 'border-[#3F2E72] bg-violet-50 ring-1 ring-[#3F2E72]/25'
-                                : 'border-violet-200/80 bg-white hover:border-violet-400'
+                                ? 'border-[#4F46E5] bg-indigo-50/60 ring-1 ring-[#3F2E72]/25'
+                                : 'border-slate-200/80 bg-white hover:border-indigo-300'
                             }`}
                           >
                             <span
@@ -2168,7 +2638,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                       <div className="flex items-center gap-2">
                         <label
                           title="点击选择自定义背景色"
-                          className="relative flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-violet-200 shadow-2xs"
+                          className="relative flex h-8 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 shadow-2xs"
                           style={{ backgroundColor: effectiveBgColor || '#221445' }}
                         >
                           <input
@@ -2178,7 +2648,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             onChange={(e) =>
                               visual.change({
                                 customBgColor: e.target.value,
-                                customBgImage: undefined,
+                                customBgImage: '',
                               })
                             }
                             className="absolute inset-0 cursor-pointer opacity-0"
@@ -2197,7 +2667,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                                 onClick={() =>
                                   applyGlobalStylePatch({
                                     customBgColor: c.value,
-                                    customBgImage: undefined,
+                                    customBgImage: '',
                                   })
                                 }
                                 style={{ backgroundColor: c.value }}
@@ -2215,9 +2685,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => bgImageInputRef.current?.click()}
-                        className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-300 bg-[#FAF9FE] text-[13px] font-medium text-violet-900 transition hover:bg-violet-50"
+                        className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50/80 text-[13px] font-medium text-slate-900 transition hover:bg-slate-50"
                       >
-                        <Upload className="h-3.5 w-3.5 text-[#3F2E72]" />
+                        <Upload className="h-3.5 w-3.5 text-[#4F46E5]" />
                         {effectiveBgImage ? '更换背景图片' : '上传背景图片'}
                       </button>
 
@@ -2225,7 +2695,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                       <div className="space-y-1.5 pt-1">
                         <div className="flex items-center justify-between text-[13px]">
                           <span className="font-medium text-slate-700">背景亮度</span>
-                          <span className="font-mono text-[15px] font-bold text-[#2B1F52]">
+                          <span className="font-mono text-[15px] font-bold text-slate-900">
                             {effectiveBgBrightness}%
                           </span>
                         </div>
@@ -2240,7 +2710,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             visual.change({ bgBrightness: Number(e.target.value) })
                           }
                           aria-label="背景亮度"
-                          className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-violet-200 accent-[#3F2E72]"
+                          className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-[#4F46E5]"
                         />
                         <div className="flex items-center justify-between text-[13px] text-slate-400">
                           <span>更暗</span>
@@ -2248,69 +2718,208 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                           <span>更亮</span>
                         </div>
                       </div>
-                    </div>
-                  </div>
+                      {/* Positional Background Shadow Controls (Merged inside 背景) */}
+                      <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                        <div className="flex items-center justify-between text-[13px]">
+                          <span className="font-medium text-slate-700">背景阴影</span>
+                          <span className="font-mono text-[13px] text-slate-500">
+                            {BG_SHADOW_PRESETS.find((p) => p.id === effectiveShadowMode)?.label}
+                          </span>
+                        </div>
 
-                  {/* 3. Positional Background Shadow Controls (replaces 统一舞台框架感) */}
-                  <div className="space-y-3 rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-                        <Layers className="h-4 w-4 text-violet-600" />
-                        背景阴影
-                      </div>
-                      <span className="font-mono text-[13px] text-slate-500">
-                        {BG_SHADOW_PRESETS.find((p) => p.id === effectiveShadowMode)?.label}
-                      </span>
-                    </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {BG_SHADOW_PRESETS.map((sh) => {
+                            const active = effectiveShadowMode === sh.id;
+                            return (
+                              <button
+                                key={sh.id}
+                                type="button"
+                                onClick={() =>
+                                  applyGlobalStylePatch({
+                                    bgShadowMode: sh.id,
+                                    bgShadowOpacity: sh.id === 'none' ? effectiveShadowOpacity : Math.max(25, effectiveShadowOpacity),
+                                  })
+                                }
+                                className={`h-8 cursor-pointer rounded-lg border text-[13px] whitespace-nowrap transition ${
+                                  active
+                                    ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                }`}
+                              >
+                                {sh.label}
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {BG_SHADOW_PRESETS.map((sh) => {
-                        const active = effectiveShadowMode === sh.id;
-                        return (
-                          <button
-                            key={sh.id}
-                            type="button"
-                            onClick={() =>
-                              applyGlobalStylePatch({
-                                bgShadowMode: sh.id,
-                                bgShadowOpacity: sh.id === 'none' ? effectiveShadowOpacity : Math.max(25, effectiveShadowOpacity),
-                              })
+                        <div className={effectiveShadowMode === 'none' ? 'opacity-45' : ''}>
+                          <div className="mb-1 flex items-center justify-between text-[13px]">
+                            <span className="font-medium text-slate-600">阴影浓度</span>
+                            <span className="font-mono text-[15px] font-bold text-slate-900">
+                              {effectiveShadowOpacity}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={90}
+                            step={5}
+                            disabled={effectiveShadowMode === 'none'}
+                            value={effectiveShadowOpacity}
+                            {...visual.rangeEvents}
+                            onChange={(e) =>
+                              visual.change({ bgShadowOpacity: Number(e.target.value) })
                             }
-                            className={`h-8 cursor-pointer rounded-lg border text-[13px] whitespace-nowrap transition ${
-                              active
-                                ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
-                            }`}
-                          >
-                            {sh.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className={effectiveShadowMode === 'none' ? 'opacity-45' : ''}>
-                      <div className="mb-1 flex items-center justify-between text-[13px]">
-                        <span className="font-medium text-slate-600">阴影浓度</span>
-                        <span className="font-mono text-[15px] font-bold text-[#2B1F52]">
-                          {effectiveShadowOpacity}%
-                        </span>
+                            aria-label="阴影浓度"
+                            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-[#4F46E5] disabled:cursor-not-allowed"
+                          />
+                        </div>
                       </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={90}
-                        step={5}
-                        disabled={effectiveShadowMode === 'none'}
-                        value={effectiveShadowOpacity}
-                        {...visual.rangeEvents}
-                        onChange={(e) =>
-                          visual.change({ bgShadowOpacity: Number(e.target.value) })
-                        }
-                        aria-label="阴影浓度"
-                        className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-violet-200 accent-[#3F2E72] disabled:cursor-not-allowed"
-                      />
                     </div>
                   </div>
+
+                  {/* 3. Container Surface (容器效果 + 边框 + 阴影) */}
+                  {(() => {
+                    const legacyStyle = style.cardStyle ?? 'glass';
+                    const activeCardEffect: CardEffectStyle =
+                      style.cardEffect ??
+                      (legacyStyle === 'minimal'
+                        ? 'transparent'
+                        : legacyStyle === 'bordered'
+                          ? 'dark'
+                          : 'glass');
+                    const activeCardBorder: CardBorderStyle =
+                      style.cardBorder ??
+                      (legacyStyle === 'minimal'
+                        ? 'none'
+                        : legacyStyle === 'bordered'
+                          ? 'gold'
+                          : 'subtle');
+                    const activeCardShadow: CardShadowStyle =
+                      style.cardShadow ?? (legacyStyle === 'minimal' ? 'none' : 'soft');
+                    const isSurfaceModified =
+                      activeCardEffect !== 'glass' ||
+                      activeCardBorder !== 'subtle' ||
+                      activeCardShadow !== 'soft';
+
+                    return (
+                      <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 text-[13px] shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900">容器质感</span>
+                          {isSurfaceModified && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                applyGlobalStylePatch({
+                                  cardStyle: 'glass',
+                                  cardEffect: 'glass',
+                                  cardBorder: 'subtle',
+                                  cardShadow: 'soft',
+                                })
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 text-[12.5px] font-medium text-indigo-600 hover:text-slate-900"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              恢复默认
+                            </button>
+                          )}
+                        </div>
+
+                        {/* 1. 容器效果 */}
+                        <div>
+                          <div className="mb-1.5 text-[12.5px] font-medium text-slate-600">容器效果</div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {(
+                              [
+                                { id: 'glass', label: '磨砂玻璃' },
+                                { id: 'dark', label: '深色半透' },
+                                { id: 'transparent', label: '透明无底' },
+                              ] as Array<{ id: CardEffectStyle; label: string }>
+                            ).map((ef) => (
+                              <button
+                                key={ef.id}
+                                type="button"
+                                onClick={() =>
+                                  applyGlobalStylePatch({
+                                    cardEffect: ef.id,
+                                    cardStyle:
+                                      ef.id === 'transparent'
+                                        ? 'minimal'
+                                        : ef.id === 'dark'
+                                          ? 'bordered'
+                                          : 'glass',
+                                  })
+                                }
+                                className={`h-8 cursor-pointer rounded-lg border text-[12.5px] whitespace-nowrap transition ${
+                                  activeCardEffect === ef.id
+                                    ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                }`}
+                              >
+                                {ef.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 2. 边框 */}
+                        <div className="border-t border-slate-100 pt-2.5">
+                          <div className="mb-1.5 text-[12.5px] font-medium text-slate-600">边框</div>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {(
+                              [
+                                { id: 'none', label: '无边框' },
+                                { id: 'subtle', label: '细腻白边' },
+                                { id: 'gold', label: '鎏金描边' },
+                                { id: 'glow', label: '霓虹高亮' },
+                              ] as Array<{ id: CardBorderStyle; label: string }>
+                            ).map((bd) => (
+                              <button
+                                key={bd.id}
+                                type="button"
+                                onClick={() => applyGlobalStylePatch({ cardBorder: bd.id })}
+                                className={`h-8 cursor-pointer rounded-lg border text-[12px] whitespace-nowrap transition ${
+                                  activeCardBorder === bd.id
+                                    ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                }`}
+                              >
+                                {bd.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 3. 阴影 */}
+                        <div className="border-t border-slate-100 pt-2.5">
+                          <div className="mb-1.5 text-[12.5px] font-medium text-slate-600">阴影</div>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {(
+                              [
+                                { id: 'none', label: '无阴影' },
+                                { id: 'soft', label: '柔和投影' },
+                                { id: 'deep', label: '深邃立体' },
+                                { id: 'glow', label: '氛围光晕' },
+                              ] as Array<{ id: CardShadowStyle; label: string }>
+                            ).map((sh) => (
+                              <button
+                                key={sh.id}
+                                type="button"
+                                onClick={() => applyGlobalStylePatch({ cardShadow: sh.id })}
+                                className={`h-8 cursor-pointer rounded-lg border text-[12px] whitespace-nowrap transition ${
+                                  activeCardShadow === sh.id
+                                    ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                }`}
+                              >
+                                {sh.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </>
               );
             })()}
@@ -2364,10 +2973,10 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
 
               return (
                 <>
-                  <div className="space-y-4 rounded-2xl border border-violet-200/80 bg-white p-4">
+                  <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
                     <div className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#2B1F52]">
-                        <MessageSquareText className="h-4 w-4 text-[#3F2E72]" />
+                      <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
+                        <MessageSquareText className="h-4 w-4 text-[#4F46E5]" />
                         {kind === 'main'
                           ? '主屏弹幕设置'
                           : kind === 'sub'
@@ -2409,7 +3018,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                           });
                         }}
                         className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-                          dmEnabled ? 'bg-[#4B3688]' : 'bg-slate-300'
+                          dmEnabled ? 'bg-[#4F46E5]' : 'bg-slate-300'
                         }`}
                       >
                         <span
@@ -2439,8 +3048,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             onClick={() => updateDanmakuPatch({ danmakuSpeed: sp.id })}
                             className={`h-8 cursor-pointer rounded-lg border text-[13px] transition disabled:cursor-not-allowed ${
                               dmSpeed === sp.id
-                                ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                                ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                             }`}
                           >
                             {sp.label}
@@ -2476,8 +3085,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             }}
                             className={`h-8 cursor-pointer rounded-lg border text-[13px] whitespace-nowrap transition disabled:cursor-not-allowed ${
                               dmPosition === pos.id
-                                ? 'border-[#3F2E72] bg-[#3F2E72] font-semibold text-white'
-                                : 'border-violet-200 bg-white text-slate-700 hover:border-violet-400'
+                                ? 'border-[#4F46E5] bg-[#4F46E5] font-semibold text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
                             }`}
                           >
                             {pos.label}
@@ -2488,8 +3097,8 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                   </div>
 
                   {/* Danmaku Content Preview / Strip Control */}
-                  <div className="space-y-3 rounded-2xl border border-violet-200/80 bg-white p-4">
-                    <div className="text-[13px] font-bold text-[#2B1F52]">弹幕条带内容</div>
+                  <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.10),0_2px_4px_-1px_rgba(15,23,42,0.06)] ring-1 ring-white/90 transition-shadow hover:shadow-[0_10px_22px_-5px_rgba(15,23,42,0.13),0_3px_6px_-2px_rgba(15,23,42,0.07)]">
+                    <div className="text-[13px] font-bold text-slate-900">弹幕条带内容</div>
                     {danmakuWidget ? (
                       <div className="space-y-2">
                         <label className="block text-[13px] font-medium text-slate-600">
@@ -2502,12 +3111,12 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                             handleUpdateWidget(danmakuWidget.id, { text: e.target.value })
                           }
                           placeholder="祝福1|祝福2|祝福3"
-                          className="w-full rounded-lg border border-violet-200 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-violet-500"
+                          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-indigo-500"
                         />
                         <button
                           type="button"
                           onClick={() => handleToggleWidgetVisible(danmakuWidget.id)}
-                          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-200 bg-[#FAF9FE] text-[13px] font-medium text-[#2B1F52] hover:bg-violet-50"
+                          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 text-[13px] font-medium text-slate-900 hover:bg-slate-50"
                         >
                           {danmakuWidget.visible ? (
                             <>
@@ -2532,7 +3141,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAddWidget('danmaku')}
-                          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-violet-300 bg-[#FAF9FE] text-[13px] font-medium text-violet-900 hover:bg-violet-50"
+                          className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50/80 text-[13px] font-medium text-slate-900 hover:bg-slate-50"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           添加弹幕条带元素
@@ -2582,7 +3191,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
             ref={ctxMenuRef}
             data-canvas-ctx-menu="true"
             style={{ top: ctxMenuPos.top, left: ctxMenuPos.left }}
-            className="fixed z-[9990] max-h-[calc(100vh-24px)] w-[208px] overflow-x-hidden overflow-y-auto rounded-xl border border-violet-200 bg-white py-1.5 text-[13px] whitespace-normal text-slate-800 shadow-2xl"
+            className="fixed z-[9990] max-h-[calc(100vh-24px)] w-[208px] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 text-[13px] whitespace-normal text-slate-800 shadow-2xl"
           >
             <button
               type="button"
@@ -2590,9 +3199,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                 handleAddWidget('text', { xPct: ctxMenu.xPct, yPct: ctxMenu.yPct });
                 setCtxMenu(null);
               }}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left font-medium hover:bg-violet-50 hover:text-[#2B1F52]"
+              className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left font-medium hover:bg-slate-50 hover:text-slate-900"
             >
-              <Type className="h-4 w-4 text-[#3F2E72]" />
+              <Type className="h-4 w-4 text-[#4F46E5]" />
               新增文本
             </button>
 
@@ -2603,19 +3212,19 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                 setCtxMenu(null);
                 imageInputRef.current?.click();
               }}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left font-medium hover:bg-violet-50 hover:text-[#2B1F52]"
+              className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left font-medium hover:bg-slate-50 hover:text-slate-900"
             >
-              <ImageIcon className="h-4 w-4 text-[#3F2E72]" />
+              <ImageIcon className="h-4 w-4 text-[#4F46E5]" />
               插入图片
             </button>
 
             <button
               type="button"
               onClick={() => setCtxShowOthers((v) => !v)}
-              className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-left font-medium hover:bg-violet-50 hover:text-[#2B1F52]"
+              className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-left font-medium hover:bg-slate-50 hover:text-slate-900"
             >
               <span className="inline-flex items-center gap-2.5">
-                <Plus className="h-4 w-4 text-[#3F2E72]" />
+                <Plus className="h-4 w-4 text-[#4F46E5]" />
                 插入其他工具
               </span>
               <ChevronRight
@@ -2626,7 +3235,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
             </button>
 
             {ctxShowOthers && (
-              <div className="border-y border-slate-100 bg-[#FAF9FE] py-1">
+              <div className="border-y border-slate-100 bg-slate-50/80 py-1">
                 {OTHER_TOOL_TYPES.map((type) => {
                   const meta = WIDGET_META[type];
                   const Icon = meta.icon;
@@ -2639,9 +3248,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         setCtxMenu(null);
                         setCtxShowOthers(false);
                       }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 px-5 py-1.5 text-left text-slate-700 hover:bg-violet-100/70 hover:text-[#2B1F52]"
+                      className="flex w-full cursor-pointer items-center gap-2.5 px-5 py-1.5 text-left text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                     >
-                      <Icon className="h-3.5 w-3.5 text-violet-600" />
+                      <Icon className="h-3.5 w-3.5 text-indigo-600" />
                       <span>{meta.label}</span>
                     </button>
                   );
@@ -2659,9 +3268,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     setRightTab('elements');
                     setCtxMenu(null);
                   }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-violet-50 hover:text-[#2B1F52]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                 >
-                  <Type className="h-4 w-4 text-[#3F2E72]" />
+                  <Type className="h-4 w-4 text-[#4F46E5]" />
                   编辑「{targetWidget.label}」文字
                 </button>
                 {!activeCustomStage && targetWidget.type === 'stage' ? (
@@ -2677,7 +3286,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                         handleToggleWidgetVisible(targetWidget.id);
                         setCtxMenu(null);
                       }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-violet-50"
+                      className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50"
                     >
                       <EyeOff className="h-4 w-4 text-slate-500" />
                       隐藏「{targetWidget.label}」
@@ -2717,9 +3326,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                 handleConfirmRenameStage();
               }}
               style={{ top: renamePopover.top, left: renamePopover.left }}
-              className="fixed w-[248px] max-w-[calc(100vw-24px)] space-y-2.5 rounded-xl border border-violet-200 bg-white p-3.5 shadow-2xl"
+              className="fixed w-[248px] max-w-[calc(100vw-24px)] space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xl"
             >
-              <div className="text-[13px] font-bold text-[#2B1F52]">重命名界面</div>
+              <div className="text-[13px] font-bold text-slate-900">重命名界面</div>
               <input
                 type="text"
                 autoFocus
@@ -2728,7 +3337,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                   setRenamePopover((prev) => (prev ? { ...prev, name: e.target.value } : null))
                 }
                 placeholder="输入界面名称"
-                className="h-9 w-full rounded-lg border border-violet-200 px-3 text-[13px] text-slate-900 outline-none focus:border-sky-500"
+                className="h-9 w-full rounded-lg border border-slate-200 px-3 text-[13px] text-slate-900 outline-none focus:border-sky-500"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
@@ -2796,7 +3405,7 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     activeCustomStage
                       ? 'bg-sky-600 text-white'
                       : activeScreen.role === 'main'
-                        ? 'bg-[#5A429D] text-white'
+                        ? 'bg-[#4F46E5] text-white'
                         : 'bg-emerald-600 text-white'
                   }`}
                 >
@@ -2864,6 +3473,9 @@ export const ScreenEditorWorkspace: React.FC<ScreenEditorWorkspaceProps> = ({
                     ...activeCanvasConfig,
                     frameStyle: activeCanvasConfig.frameStyle ?? globalStyle.frameStyle,
                     cardStyle: activeCanvasConfig.cardStyle ?? globalStyle.cardStyle,
+                    cardEffect: activeCanvasConfig.cardEffect ?? globalStyle.cardEffect,
+                    cardBorder: activeCanvasConfig.cardBorder ?? globalStyle.cardBorder,
+                    cardShadow: activeCanvasConfig.cardShadow ?? globalStyle.cardShadow,
                     customBgColor:
                       activeCanvasConfig.customBgColor ?? globalStyle.customBgColor,
                     customBgImage:

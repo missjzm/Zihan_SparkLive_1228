@@ -87,7 +87,7 @@ export const HelpHint: React.FC<HelpHintProps> = ({
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         className={`inline-flex h-[18px] w-[18px] cursor-help items-center justify-center rounded-full transition ${
-          open ? 'text-violet-700' : 'text-slate-400 hover:text-violet-600'
+          open ? 'text-[#4F46E5]' : 'text-slate-400 hover:text-[#4F46E5]'
         }`}
       >
         <CircleHelp className="h-4 w-4" />
@@ -104,7 +104,7 @@ export const HelpHint: React.FC<HelpHintProps> = ({
               left: coords.left,
               visibility: coords.ready ? 'visible' : 'hidden',
             }}
-            className="pointer-events-none fixed z-[9999] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-violet-300/40 bg-[#261B47] px-3.5 py-2.5 text-left text-[13px] font-normal leading-relaxed whitespace-normal break-words text-violet-50 shadow-2xl"
+            className="pointer-events-none fixed z-[9999] w-64 max-w-[calc(100vw-24px)] rounded-xl border border-white/12 bg-[#181628] px-3.5 py-2.5 text-left text-[13px] font-normal leading-relaxed whitespace-normal break-words text-slate-100 shadow-2xl"
           >
             {text}
           </div>,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { subscribeScreenSync, type GuessEvent } from '../utils/screenSync';
 import {
   controlGuess, errorText, getActiveGuess, getGuessStage, submitGuess,
-  type GuessAction, type GuessSnapshot, type Joined,
+  type GuessAction, type GuessControlPayload, type GuessSnapshot, type Joined,
 } from './apiClient';
 
 type Pulse = Extract<GuessEvent, { type: 'GUESS_SUBMISSION' }>;
@@ -98,15 +98,20 @@ function useGuessFeed(projectId: string, uid: string | null, sender = '') {
 
 export function useGuessStage(projectId: string, stageUid: string) {
   const { setFeed, generation, ...feed } = useGuessFeed(projectId, stageUid);
-  const act = async (action: GuessAction) => {
+  const act = async (action: GuessAction, body?: GuessControlPayload) => {
     const run = generation.current;
-    const result = await controlGuess(projectId, stageUid, action);
+    const result = await controlGuess(projectId, stageUid, action, body);
     if (run === generation.current) setFeed((old) => replaceSnapshot(old, result.snapshot));
     return result;
   };
   return {
     ...feed, snapshot: feed.snapshot?.stageUid === stageUid ? feed.snapshot : null,
-    start: () => act('start'), close: () => act('close'), reveal: () => act('reveal'), reset: () => act('reset'),
+    act,
+    start: (body?: GuessControlPayload) => act('start', body),
+    close: () => act('close'),
+    reveal: (body?: GuessControlPayload) => act('reveal', body),
+    reset: () => act('reset'),
+    target: (body?: GuessControlPayload) => act('target', body),
   };
 }
 

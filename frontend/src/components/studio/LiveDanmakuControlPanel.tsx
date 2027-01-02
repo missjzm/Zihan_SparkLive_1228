@@ -22,14 +22,14 @@ function MessageRow({ item, busy, act }: {
     <li className="rounded-lg bg-slate-50 p-2.5">
       <div className="flex items-center gap-1.5 text-xs text-slate-600">
         {item.pinned && <strong className="text-amber-700">置顶</strong>}
-        {item.role === 'host' && <strong className="text-violet-700">官方</strong>}
+        {item.role === 'host' && <strong className="text-indigo-600">官方</strong>}
         <span className="min-w-0 flex-1 truncate">{item.senderName}</span>
         <time>{new Date(item.createdAt).toLocaleTimeString('zh-CN', { hour12: false })}</time>
       </div>
       <p className="my-1.5 break-all text-slate-900">{item.content}</p>
       <div className="flex justify-end gap-2 text-xs font-semibold">
         <button disabled={busy} onClick={() => act(pending ? 'approve' : item.pinned ? 'unpin' : 'pin')}
-          className="rounded-md bg-violet-100 px-2 py-1.5 text-violet-900 hover:bg-violet-200">
+          className="rounded-md bg-indigo-50 px-2 py-1.5 text-slate-900 hover:bg-slate-200">
           {pending ? '通过' : item.pinned ? '取消置顶' : '置顶霸屏'}
         </button>
         <button disabled={busy} onClick={() => act(pending ? 'reject' : 'delete')}
@@ -61,9 +61,9 @@ export function LiveDanmakuControlPanel({ projectId, visible, onToggle }: Props)
   };
 
   return (
-    <section className="shrink-0 space-y-3 rounded-2xl border border-violet-200 bg-white p-4 text-[13px]">
+    <section className="shrink-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-[13px]">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 font-bold text-[#2B1F52]">
+        <h2 className="flex items-center gap-1.5 font-bold text-slate-900">
           <MessageSquareText size={16} /> 弹幕互动
         </h2>
         <button role="switch" aria-checked={visible} aria-label="大屏弹幕开关" onClick={onToggle}
@@ -81,17 +81,17 @@ export function LiveDanmakuControlPanel({ projectId, visible, onToggle }: Props)
       }}>
         <input value={text} onChange={(e) => setText(e.target.value)} disabled={busy} maxLength={80}
           aria-label="官方弹幕" placeholder="发官方弹幕上大屏"
-          className="min-w-0 flex-1 rounded-lg border border-violet-200 bg-violet-50/40 px-2.5 outline-none focus:border-violet-600" />
-        <button disabled={busy || !text.trim()} className="flex items-center gap-1 rounded-lg bg-[#3F2E72] px-3 py-2 font-medium text-white disabled:opacity-50">
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-indigo-50/60/40 px-2.5 outline-none focus:border-violet-600" />
+        <button disabled={busy || !text.trim()} className="flex items-center gap-1 rounded-lg bg-[#4F46E5] px-3 py-2 font-medium text-white disabled:opacity-50">
           <Send size={13} />发送
         </button>
       </form>
-      <div className="flex gap-2 border-b border-violet-100">
+      <div className="flex gap-2 border-b border-slate-200/70">
         {(['approved', 'pending'] as const).map((key) => (
           <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key}
-            className={`flex items-center gap-1 border-b-2 pb-2 font-semibold ${tab === key ? 'border-violet-700 text-violet-900' : 'border-transparent text-slate-500'}`}>
+            className={`flex items-center gap-1 border-b-2 pb-2 font-semibold ${tab === key ? 'border-[#4F46E5] text-slate-900' : 'border-transparent text-slate-500'}`}>
             {key === 'approved' ? '已上屏' : '待审核'}
-            <span className={`rounded-full px-1.5 text-xs ${key === 'pending' && feed.stats.pending ? 'bg-rose-600 text-white' : 'bg-violet-50'}`}>
+            <span className={`rounded-full px-1.5 text-xs ${key === 'pending' && feed.stats.pending ? 'bg-rose-600 text-white' : 'bg-indigo-50/60'}`}>
               {feed.stats[key]}
             </span>
           </button>
